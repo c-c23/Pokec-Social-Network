@@ -1,0 +1,739 @@
+---
+title: "Calidad de datos y análisis individual — Pokec"
+subtitle: "Taller de Introducción a Ciencia de Datos"
+author: "Proyecto de investigación GNN"
+date: today
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: false
+    embed-resources: true
+execute:
+  echo: true
+  warning: false
+  message: false
+jupyter: python3
+---
+
+# 1. Introducción
+
+## 1.1. Objetivo
+
+Este cuaderno continúa la exploración inicial del conjunto de datos de perfiles de Pokec. Su objetivo es evaluar la calidad de los datos, construir un inventario de variables e inspeccionar individualmente algunos atributos relevantes antes de definir las transformaciones necesarias para construir una matriz de características.
+
+El análisis parte del archivo original y de la documentación suministrada con el conjunto de datos. Las operaciones exploratorias se realizan sin sobrescribir las variables originales. Las decisiones de limpieza se mantendrán como propuestas hasta que exista evidencia suficiente para justificarlas.
+
+## 1.2. Preguntas de análisis
+
+En esta etapa se busca responder las siguientes preguntas:
+
+- ¿Qué características tiene el conjunto de datos y qué información aporta su documentación?
+- ¿Qué variables presentan mayor proporción de valores ausentes?
+- ¿Qué variables tienen cardinalidad elevada?
+- ¿Existen perfiles sin información descriptiva?
+- ¿Cómo deben interpretarse los ceros de la variable `AGE`?
+- ¿Qué valores extremos aparecen en la distribución de edades?
+- ¿Cómo se distribuyen `gender`, `public` y `completion_percentage`?
+- ¿Qué verificaciones deben completarse antes de preparar las variables para análisis posteriores?
+
+# 2. Documentación del conjunto de datos
+
+## 2.1. Fuente y estructura
+
+ El archivo `README.txt` suministrado con los datos, `soc-pokec-profiles.txt` contiene información de perfiles de usuarios de la plataforma social Pokec en formato separado por tabulaciones. La documentación indica que los datos están en eslovaco y que los campos sin información utilizan la cadena literal `"null"`.
+
+El README documenta 59 atributos relacionados con la identificación de los perfiles, la visibilidad de las amistades, el porcentaje de información completada, características demográficas, fechas de registro y actividad, regiones y preferencias personales.
+
+Durante la validación estructural inicial se identificó un campo vacío adicional al final de los registros. Por ello, este análisis selecciona las 59 columnas documentadas y verifica que las dimensiones resultantes coincidan con el esquema esperado.
+
+## 2.2. Interpretación de variables documentada en el README
+
+| Variable | Interpretación documentada |
+|---|---|
+| `user_id` | Identificador entero asignado a los usuarios, cuyos nombres de usuario originales fueron sustituidos por números. |
+| `public` | Variable booleana: `1` indica que todas las amistades son públicas. |
+| `completion_percentage` | Porcentaje de información cumplimentada en el perfil. |
+| `gender` | Variable booleana: `1` corresponde a hombre. |
+| `region` | Región geográfica; predominan regiones de Eslovaquia, con algunos valores de otros países y de la República Checa. |
+| `last_login` | Fecha y hora del último inicio de sesión. |
+| `registration` | Fecha y hora de registro en la plataforma. |
+| `AGE` | Edad registrada; `0` significa que el atributo de edad no fue establecido. |
+
+El README señala que los demás atributos son campos de libre cumplimentación y pueden contener opiniones o direcciones URL de clubes. También indica que existen 163 registros sin información, con `completion_percentage = 0`.
+
+La documentación propone que estos registros podrían corresponder a cuentas canceladas durante la recopilación. Sin embargo, presenta esta explicación como una hipótesis, no como un hecho verificado.
+
+## 2.3. Consideraciones metodológicas
+
+La documentación permite interpretar algunos valores especiales, pero no resuelve todas las cuestiones de calidad.
+
+En particular:
+
+- `AGE = 0` se interpretará como edad no registrada en los análisis derivados.
+- El valor `gender = 1` corresponde a hombre. No se asignará una etiqueta semántica adicional al valor `0` sin confirmación documental.
+- `public = 1` se refiere a la visibilidad de las amistades, no necesariamente a la visibilidad completa del perfil.
+- Los valores extremos de edad se inspeccionarán antes de decidir si requieren corrección o exclusión.
+- La hipótesis de que los perfiles vacíos corresponden a cuentas canceladas no se considerará demostrada únicamente por su ausencia de información.
+
+# 3. Preparación y carga de los datos
+
+## 3.1. Librerías
+
+```{python}
+from pathlib import Path
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from IPython.display import display
+
+pd.set_option("display.max_columns", 100)
+pd.set_option("display.max_colwidth", 100)
+
+print("Versión de pandas:", pd.__version__)
+print("Versión de NumPy:", np.__version__)
+```
+
+## 3.2. Definición del esquema
+
+La lista siguiente contiene las 59 columnas documentadas en el README. Se utiliza para verificar la estructura y mantener un orden consistente durante la lectura.
+
+```{python}
+COLUMNAS = [
+    "user_id", "public", "completion_percentage", "gender", "region",
+    "last_login", "registration", "AGE", "body",
+    "I_am_working_in_field", "spoken_languages", "hobbies",
+    "I_most_enjoy_good_food", "pets", "body_type", "my_eyesight",
+    "eye_color", "hair_color", "hair_type",
+    "completed_level_of_education", "favourite_color",
+    "relation_to_smoking", "relation_to_alcohol", "sign_in_zodiac",
+    "on_pokec_i_am_looking_for", "love_is_for_me",
+    "relation_to_casual_sex", "my_partner_should_be",
+    "marital_status", "children", "relation_to_children",
+    "I_like_movies", "I_like_watching_movie", "I_like_music",
+    "I_mostly_like_listening_to_music", "the_idea_of_good_evening",
+    "I_like_specialties_from_kitchen", "fun",
+    "I_am_going_to_concerts", "my_active_sports",
+    "my_passive_sports", "profession", "I_like_books",
+    "life_style", "music", "cars", "politics", "relationships",
+    "art_culture", "hobbies_interests", "science_technologies",
+    "computers_internet", "education", "sport", "movies",
+    "travelling", "health", "companies_brands", "more"
+]
+
+assert len(COLUMNAS) == 59
+
+print("Columnas documentadas:", len(COLUMNAS))
+```
+
+## 3.3. Localización del archivo
+
+Se contemplan tanto la raíz del proyecto como su directorio `reports`, de modo que el documento pueda ejecutarse desde cualquiera de esas ubicaciones.
+
+```{python}
+posibles_raices = [
+    Path.cwd(),
+    Path.cwd().parent,
+]
+
+BASE_PROYECTO = next(
+    (
+        ruta.resolve()
+        for ruta in posibles_raices
+        if (ruta / "data" / "raw" / "soc-pokec-profiles.txt.gz").is_file()
+    ),
+    None
+)
+
+if BASE_PROYECTO is None:
+    raise FileNotFoundError(
+        "No se encontró data/raw/soc-pokec-profiles.txt.gz. "
+        "Compruebe la estructura del proyecto y la ubicación "
+        "desde la que se ejecuta Quarto."
+    )
+
+RUTA_DATOS = (
+    BASE_PROYECTO / "data" / "raw" / "soc-pokec-profiles.txt.gz"
+)
+
+print("Raíz del proyecto:", BASE_PROYECTO)
+print("Archivo de datos:", RUTA_DATOS)
+print(f"Tamaño comprimido: {RUTA_DATOS.stat().st_size / (1024**2):.2f} MiB")
+```
+
+## 3.4. Lectura y conversión de tipos
+
+El archivo se lee inicialmente como texto para controlar explícitamente las conversiones. La cadena literal `"null"` se interpreta como un valor ausente.
+
+Las variables numéricas documentadas se convierten posteriormente mediante `pd.to_numeric`. Si un valor no puede convertirse, se transforma en ausente y podrá identificarse en los controles de calidad.
+
+```{python}
+df = pd.read_csv(
+    RUTA_DATOS,
+    sep="\t",
+    compression="gzip",
+    header=None,
+    names=COLUMNAS,
+    usecols=range(len(COLUMNAS)),
+    na_values=["null"],
+    keep_default_na=True,
+    dtype="string",
+    low_memory=False
+)
+
+columnas_numericas = [
+    "user_id",
+    "public",
+    "completion_percentage",
+    "gender",
+    "AGE"
+]
+
+for columna in columnas_numericas:
+    df[columna] = pd.to_numeric(
+        df[columna],
+        errors="coerce"
+    )
+
+print("Dimensiones del conjunto:", df.shape)
+print("¿Coinciden las 59 columnas documentadas?:", df.shape[1] == 59)
+
+display(df.head())
+```
+
+## 3.5. Validaciones estructurales iniciales
+
+```{python}
+validaciones = pd.DataFrame({
+    "comprobacion": [
+        "Número de columnas documentadas",
+        "Número de columnas cargadas",
+        "Número de registros",
+        "Identificadores no nulos",
+        "Identificadores únicos",
+        "Filas completamente duplicadas"
+    ],
+    "resultado": [
+        len(COLUMNAS),
+        df.shape[1],
+        len(df),
+        int(df["user_id"].notna().sum()),
+        int(df["user_id"].nunique(dropna=True)),
+        int(df.duplicated().sum())
+    ]
+})
+
+display(validaciones)
+```
+
+El número de columnas cargadas debe coincidir con el esquema documentado. La unicidad de `user_id` se verifica de forma independiente de la duplicación de filas, porque son comprobaciones diferentes.
+
+En la exploración anterior se encontraron 1.632.803 registros, 59 columnas y ningún registro completamente duplicado. Estos resultados deben reproducirse al ejecutar el documento.
+
+# 4. Inventario y calidad general
+
+## 4.1. Tipos de datos, ausencias y cardinalidad
+
+Para cada variable se calcula el tipo de dato observado, el número de valores no nulos, el número de valores ausentes, su porcentaje y la cardinalidad.
+
+La cardinalidad corresponde al número de valores distintos no ausentes. Una cardinalidad elevada no implica necesariamente un error, pero puede requerir un tratamiento particular al preparar los datos.
+
+```{python}
+inventario = pd.DataFrame({
+    "columna": df.columns,
+    "tipo_dato": [
+        str(df[columna].dtype)
+        for columna in df.columns
+    ],
+    "valores_no_nulos": [
+        int(df[columna].notna().sum())
+        for columna in df.columns
+    ],
+    "valores_nulos": [
+        int(df[columna].isna().sum())
+        for columna in df.columns
+    ],
+    "porcentaje_nulos": [
+        float(df[columna].isna().mean() * 100)
+        for columna in df.columns
+    ],
+    "valores_unicos": [
+        int(df[columna].nunique(dropna=True))
+        for columna in df.columns
+    ]
+})
+
+display(inventario)
+```
+
+## 4.2. Resumen global de valores ausentes
+
+```{python}
+celdas_totales = df.size
+celdas_ausentes = int(df.isna().sum().sum())
+
+resumen_nulos = pd.DataFrame({
+    "indicador": [
+        "Número de registros",
+        "Número de variables",
+        "Celdas totales",
+        "Celdas ausentes",
+        "Porcentaje global de celdas ausentes"
+    ],
+    "valor": [
+        len(df),
+        df.shape[1],
+        celdas_totales,
+        celdas_ausentes,
+        celdas_ausentes / celdas_totales * 100
+    ]
+})
+
+display(resumen_nulos)
+```
+
+El porcentaje global resume la proporción de celdas ausentes en la tabla completa. No debe confundirse con el porcentaje de registros que contienen al menos un valor ausente, ni con el porcentaje de ausencia de una variable específica.
+
+## 4.3. Variables con mayor proporción de ausencias
+
+```{python}
+top_nulos = (
+    inventario[inventario["valores_nulos"] > 0]
+    .sort_values("porcentaje_nulos", ascending=False)
+    .head(15)
+    .sort_values("porcentaje_nulos")
+)
+
+fig, ax = plt.subplots(figsize=(10, 7))
+
+ax.barh(
+    top_nulos["columna"],
+    top_nulos["porcentaje_nulos"]
+)
+
+ax.set_xlabel("Valores ausentes (%)")
+ax.set_ylabel("Variable")
+ax.set_title("Variables con mayor proporción de valores ausentes")
+ax.set_xlim(0, 100)
+ax.grid(axis="x", alpha=0.25)
+
+fig.tight_layout()
+plt.show()
+```
+
+La exploración preliminar mostró una proporción elevada de valores ausentes en varias variables de intereses y preferencias, entre ellas `companies_brands`, `politics`, `science_technologies` y `art_culture`.
+
+La presencia de ausencias no justifica por sí sola eliminar una variable. Su utilidad dependerá del objetivo del análisis, de su contenido y de la posibilidad de distinguir entre falta de respuesta y otras causas de ausencia.
+
+## 4.4. Cardinalidad de las variables
+
+```{python}
+cardinalidad = (
+    inventario[
+        ["columna", "valores_unicos", "porcentaje_nulos"]
+    ]
+    .sort_values("valores_unicos", ascending=False)
+)
+
+display(cardinalidad.head(20))
+```
+
+Las variables de texto pueden contener respuestas libres, combinaciones de preferencias, nombres de clubes o direcciones URL. Por ello, un número elevado de valores distintos debe interpretarse junto con una inspección del contenido real.
+
+No se aplicará codificación one-hot de manera indiscriminada a todas las variables textuales. Primero se deberá determinar si cada columna representa una categoría simple, texto libre, una lista de elementos o una referencia externa.
+
+## 4.5. Exportación del inventario
+
+```{python}
+RUTA_REPORTES = BASE_PROYECTO / "reports"
+RUTA_REPORTES.mkdir(parents=True, exist_ok=True)
+
+RUTA_INVENTARIO = RUTA_REPORTES / "inventario_perfiles.csv"
+
+inventario.to_csv(
+    RUTA_INVENTARIO,
+    index=False,
+    encoding="utf-8-sig"
+)
+
+print("Inventario guardado en:", RUTA_INVENTARIO)
+```
+
+# 5. Identificación de perfiles sin información descriptiva
+
+## 5.1. Definición de perfil vacío
+
+Para esta comprobación se consideran descriptivas todas las columnas excepto `user_id`, `public` y `completion_percentage`.
+
+Esta definición permite detectar registros sin atributos descriptivos, pero no implica que las tres columnas excluidas carezcan de utilidad para otros análisis.
+
+```{python}
+columnas_no_descriptivas = [
+    "user_id",
+    "public",
+    "completion_percentage"
+]
+
+columnas_descriptivas = [
+    columna
+    for columna in df.columns
+    if columna not in columnas_no_descriptivas
+]
+
+perfiles_vacios = (
+    df[columnas_descriptivas]
+    .isna()
+    .all(axis=1)
+)
+
+completitud_cero = df["completion_percentage"].eq(0)
+
+resumen_perfiles = pd.DataFrame({
+    "indicador": [
+        "Registros totales",
+        "Registros con completion_percentage = 0",
+        "Registros sin información descriptiva",
+        "Registros que cumplen ambas condiciones",
+        "Filas completamente duplicadas"
+    ],
+    "cantidad": [
+        len(df),
+        int(completitud_cero.sum()),
+        int(perfiles_vacios.sum()),
+        int((completitud_cero & perfiles_vacios).sum()),
+        int(df.duplicated().sum())
+    ]
+})
+
+display(resumen_perfiles)
+```
+
+## 5.2. Verificación de la coincidencia
+
+```{python}
+coinciden_perfiles_vacios = (
+    completitud_cero.equals(perfiles_vacios)
+)
+
+print(
+    "¿Coinciden exactamente ambos grupos?:",
+    coinciden_perfiles_vacios
+)
+
+if not coinciden_perfiles_vacios:
+    print(
+        "Registros con completitud cero, pero con información descriptiva:",
+        int((completitud_cero & ~perfiles_vacios).sum())
+    )
+
+    print(
+        "Registros vacíos con completitud distinta de cero:",
+        int((~completitud_cero & perfiles_vacios).sum())
+    )
+```
+
+En la exploración previa se encontraron 163 registros con `completion_percentage = 0` y 163 registros sin información en las variables descriptivas. La coincidencia exacta se comprueba aquí de manera reproducible.
+
+El README menciona que podrían corresponder a cuentas canceladas durante la recopilación. Sin información adicional, no es posible confirmar esa explicación.
+
+Por tanto, estos registros se identificarán como perfiles sin información descriptiva. Su exclusión deberá decidirse según el objetivo analítico y la posible presencia de sus identificadores en el archivo de relaciones de la red.
+
+# 6. Análisis individual de variables
+
+## 6.1. Edad (`AGE`)
+
+### Distribución original
+
+El README establece que `AGE = 0` significa que el atributo de edad no fue establecido. En consecuencia, los ceros no deben interpretarse como edades reales.
+
+Primero se examina la variable tal como fue cargada y después se construye una serie derivada que trata esos ceros como ausentes.
+
+```{python}
+age = df["AGE"]
+
+display(
+    age.describe(
+        percentiles=[
+            0.01, 0.05, 0.25, 0.50,
+            0.75, 0.95, 0.99
+        ]
+    ).to_frame("AGE_original")
+)
+
+print("Valores ausentes originales:", int(age.isna().sum()))
+print("Valores AGE = 0:", int(age.eq(0).sum()))
+print("Valores AGE negativos:", int(age.lt(0).sum()))
+```
+
+### Valores más frecuentes
+
+```{python}
+frecuencias_age = (
+    age.value_counts(dropna=False)
+    .head(15)
+    .rename_axis("AGE")
+    .reset_index(name="frecuencia")
+)
+
+display(frecuencias_age)
+```
+
+### Efecto de los ceros sobre las estadísticas
+
+Se crea `age_sin_ceros` para calcular estadísticas descriptivas sin considerar los ceros como edades válidas. La columna original `df["AGE"]` permanece sin cambios.
+
+```{python}
+age_sin_ceros = age.mask(age.eq(0))
+
+comparacion_age = pd.DataFrame({
+    "estadistica": [
+        "Cantidad de valores disponibles",
+        "Media",
+        "Desviación estándar",
+        "Mínimo",
+        "Percentil 25",
+        "Mediana",
+        "Percentil 75",
+        "Percentil 95",
+        "Percentil 99",
+        "Máximo"
+    ],
+    "AGE_original": [
+        age.count(),
+        age.mean(),
+        age.std(),
+        age.min(),
+        age.quantile(0.25),
+        age.median(),
+        age.quantile(0.75),
+        age.quantile(0.95),
+        age.quantile(0.99),
+        age.max()
+    ],
+    "AGE_sin_ceros": [
+        age_sin_ceros.count(),
+        age_sin_ceros.mean(),
+        age_sin_ceros.std(),
+        age_sin_ceros.min(),
+        age_sin_ceros.quantile(0.25),
+        age_sin_ceros.median(),
+        age_sin_ceros.quantile(0.75),
+        age_sin_ceros.quantile(0.95),
+        age_sin_ceros.quantile(0.99),
+        age_sin_ceros.max()
+    ]
+})
+
+display(comparacion_age.round(2))
+```
+
+En la exploración anterior se encontraron 494.326 perfiles con `AGE = 0`, aproximadamente el 30,27 % de los registros.
+
+Al excluir los ceros únicamente en la serie derivada, la media pasó de aproximadamente 17,07 a 24,48 años, mientras que la mediana pasó de 19 a 23 años.
+
+Esta diferencia muestra que los ceros afectan considerablemente las estadísticas descriptivas. La media y la mediana calculadas sin ceros son más apropiadas para describir las edades registradas, aunque todavía es necesario evaluar los valores extremos.
+
+### Distribución de edades registradas
+
+El siguiente histograma se concentra visualmente entre 1 y 80 años para facilitar la observación de la distribución principal. Los valores superiores a 80 no se eliminan del conjunto; se examinan por separado.
+
+```{python}
+edades_para_grafico = age_sin_ceros.dropna()
+
+fig, ax = plt.subplots(figsize=(10, 5))
+
+ax.hist(
+    edades_para_grafico,
+    bins=np.arange(1, 82, 1),
+    edgecolor="white"
+)
+
+ax.set_xlabel("Edad registrada")
+ax.set_ylabel("Número de perfiles")
+ax.set_title("Distribución de AGE sin ceros: visualización de 1 a 80 años")
+ax.set_xlim(1, 80)
+ax.grid(axis="y", alpha=0.25)
+
+fig.tight_layout()
+plt.show()
+```
+
+### Inspección de edades extremas
+
+```{python}
+frecuencias_extremas = (
+    age[age >= 100]
+    .value_counts()
+    .sort_index()
+    .rename_axis("AGE")
+    .reset_index(name="frecuencia")
+)
+
+display(frecuencias_extremas)
+
+print(
+    "Total de registros con AGE >= 100:",
+    int(age.ge(100).sum())
+)
+```
+
+En la inspección previa se encontraron 449 registros con edad 111 y 474 con edad 112. Esta concentración requiere una revisión adicional para determinar si los valores representan edades válidas, errores o algún patrón de codificación.
+
+No se eliminarán ni corregirán automáticamente. La frecuencia de un valor extremo, por sí sola, no demuestra que sea incorrecto.
+
+### Completitud de los perfiles según edades seleccionadas
+
+```{python}
+resumen_edades_seleccionadas = (
+    df[df["AGE"].isin([0, 110, 111, 112])]
+    .groupby("AGE", dropna=False)
+    .agg(
+        numero_perfiles=("user_id", "size"),
+        completitud_media=("completion_percentage", "mean"),
+        completitud_mediana=("completion_percentage", "median")
+    )
+    .reset_index()
+)
+
+display(resumen_edades_seleccionadas.round(2))
+```
+
+Este contraste permite explorar si los valores seleccionados aparecen asociados a perfiles con diferentes niveles de completitud. Se trata de un análisis descriptivo y no demuestra una relación causal ni permite establecer por sí solo la validez de las edades.
+
+## 6.2. Género (`gender`)
+
+Según el README, `gender = 1` corresponde a hombre. La distribución se examina junto con los valores ausentes, sin asignar una interpretación adicional al código `0` que no esté respaldada por la documentación.
+
+```{python}
+frecuencias_gender = (
+    df["gender"]
+    .value_counts(dropna=False)
+    .rename_axis("valor")
+    .reset_index(name="frecuencia")
+)
+
+frecuencias_gender["porcentaje_sobre_total"] = (
+    frecuencias_gender["frecuencia"] / len(df) * 100
+)
+
+display(frecuencias_gender)
+```
+
+En la exploración inicial se observaron 828.304 registros con valor `0`, 804.336 con valor `1` y 163 ausentes.
+
+La interpretación documentada permite identificar el valor `1`, pero antes de etiquetar el valor `0` conviene consultar la documentación completa de la fuente o verificar si existe una descripción adicional de la codificación.
+
+## 6.3. Visibilidad de las amistades (`public`)
+
+El README define `public = 1` como la condición en la que todas las amistades del usuario son públicas. Esta variable no debe describirse directamente como un indicador general de privacidad de todo el perfil.
+
+```{python}
+frecuencias_public = (
+    df["public"]
+    .value_counts(dropna=False)
+    .rename_axis("valor")
+    .reset_index(name="frecuencia")
+)
+
+frecuencias_public["porcentaje_sobre_total"] = (
+    frecuencias_public["frecuencia"] / len(df) * 100
+)
+
+display(frecuencias_public)
+```
+
+En la exploración previa, `public` presentó 1.080.278 registros con valor `1` y 552.525 con valor `0`, sin valores ausentes.
+
+Estos resultados permiten describir la frecuencia de cada código. La interpretación semántica del valor `1` se apoya en el README; el tratamiento del valor `0` se mantendrá ligado a la definición binaria de la variable y no a una afirmación más amplia sobre la privacidad del usuario.
+
+## 6.4. Porcentaje de completitud (`completion_percentage`)
+
+Esta variable representa, según la documentación, la proporción porcentual de información cumplimentada en el perfil.
+
+```{python}
+display(
+    df["completion_percentage"]
+    .describe(
+        percentiles=[0.25, 0.50, 0.75, 0.95]
+    )
+    .to_frame("completion_percentage")
+)
+
+frecuencias_completitud = (
+    df["completion_percentage"]
+    .value_counts()
+    .head(15)
+    .rename_axis("porcentaje")
+    .reset_index(name="frecuencia")
+)
+
+display(frecuencias_completitud)
+```
+
+En la exploración anterior, la media fue aproximadamente 39,79 %, la mediana 41 % y el valor más frecuente 12 %, observado en 486.336 perfiles.
+
+La distribución de esta variable permite estudiar el nivel de información cumplimentada. No obstante, antes de incorporarla como característica en un modelo, se deberá evaluar si es pertinente para el objetivo analítico y si podría introducir información indirecta sobre el proceso de recopilación.
+
+## 6.5. Variables temporales (`last_login` y `registration`)
+
+El README identifica ambas variables como fechas y horas. En la carga inicial se mantienen como texto para evitar conversiones prematuras.
+
+El siguiente paso es comprobar el formato de los valores antes de convertirlos a tipos temporales. Una conversión incorrecta podría generar ausencias artificiales.
+
+```{python}
+for columna in ["last_login", "registration"]:
+    print(f"\nMuestra de valores de {columna}:")
+    display(df[columna].dropna().head(10).to_frame())
+
+    print(
+        "Valores distintos no ausentes:",
+        int(df[columna].nunique(dropna=True))
+    )
+```
+
+La conversión temporal y la creación de variables derivadas, como antigüedad de registro o tiempo desde el último inicio de sesión, se dejarán para una etapa posterior. Para realizarlas de forma correcta será necesario conocer el formato exacto de las fechas y definir una referencia temporal apropiada.
+
+# 7. Decisiones provisionales de preparación
+
+La tabla resume los hallazgos y las decisiones que deberán revisarse antes de construir la matriz de características.
+
+| Variable o grupo | Hallazgo | Tratamiento provisional |
+|---|---|---|
+| `user_id` | Identificador numérico asignado a los usuarios. | Conservar para identificar perfiles; no utilizar como predictor cuantitativo sin justificación. |
+| `public` | `1` indica que todas las amistades son públicas. | Conservar según el objetivo; no interpretarlo como visibilidad completa del perfil. |
+| `gender` | El README define `1` como hombre. | Verificar la interpretación del código `0` antes de asignarle una etiqueta. |
+| Perfiles vacíos | La documentación señala 163 registros sin información y completitud cero. | Verificar la coincidencia y evaluarlos por separado; no eliminarlos automáticamente de análisis de red. |
+| `AGE` | El valor `0` significa que la edad no fue establecida. | Mantener el dato original y utilizar una serie derivada sin ceros para estadísticas de edad. |
+| Edades extremas | Se observaron frecuencias elevadas en 111 y 112. | Investigar antes de corregir o excluir. |
+| `completion_percentage` | Presenta una distribución desigual; 12 % es un valor frecuente. | Mantener para la exploración y evaluar su pertinencia como característica. |
+| Variables con muchos ausentes | Algunas variables de preferencias superan el 90 % de ausencia. | No eliminar automáticamente; estudiar su utilidad y el patrón de ausencia. |
+| Variables de texto | Algunas presentan cardinalidad elevada y pueden contener opiniones o URL. | Inspeccionar el contenido y la estructura antes de codificar. |
+| Fechas | `last_login` y `registration` se documentan como fechas y horas. | Validar formatos antes de convertir y generar variables derivadas. |
+
+Estas decisiones son provisionales. La limpieza definitiva debe justificarse según el objetivo del análisis, las características de la red y la utilidad de cada variable.
+
+# 8. Limitaciones y próximos pasos
+
+Este cuaderno constituye un diagnóstico inicial. No se han imputado valores ausentes, eliminado columnas ni construido la matriz de características definitiva.
+
+Aunque el README permite interpretar varios códigos, quedan aspectos que deben investigarse:
+
+1. Confirmar la correspondencia estructural entre el archivo original y las 59 columnas documentadas.
+2. Examinar los valores extremos de `AGE` y su relación con otros atributos.
+3. Inspeccionar los valores reales de las variables categóricas y textuales de alta cardinalidad.
+4. Validar los formatos de las variables temporales.
+5. Comprobar, si el archivo de relaciones está disponible, si los identificadores de los perfiles vacíos aparecen en la red.
+6. Definir reglas de limpieza reproducibles y comparar las distribuciones antes y después de aplicarlas.
+7. Construir la matriz de características según el objetivo analítico, documentando las exclusiones, codificaciones y decisiones sobre valores ausentes.
+
+# 9. Conclusiones
+
+El conjunto de perfiles de Pokec presenta una calidad de datos heterogénea. Algunas variables básicas están prácticamente completas, mientras que numerosas variables de preferencias tienen ausencias elevadas y otras pueden presentar una cardinalidad considerable.
+
+La documentación original resulta fundamental para interpretar los valores especiales. En particular, `AGE = 0` representa una edad no establecida, `gender = 1` corresponde a hombre y `public = 1` indica que todas las amistades son públicas. Estas definiciones evitan atribuir significados que no están respaldados por la fuente.
+
+También se identifican perfiles sin información descriptiva y una concentración de valores extremos en la edad. Ambos casos requieren un tratamiento documentado, pero no justifican por sí solos eliminar registros o corregir datos.
+
+La prioridad de esta etapa es comprender el significado de las variables, comprobar los patrones observados y establecer reglas reproducibles antes de transformar los datos. Este procedimiento permitirá construir una matriz de características más coherente con el objetivo analítico posterior.

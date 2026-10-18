@@ -1,0 +1,45 @@
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Datos originales y datos procesados
+data/raw/*
+data/interim/*
+data/processed/*
+
+# Conservar documentación de las carpetas
+!data/raw/.gitkeep
+!data/interim/.gitkeep
+!data/processed/.gitkeep
+
+# Resultados temporales
+*.log
+.cache/
+.pytest_cache/
+
+# Quarto: resultados generados
+.revealjs-cache/
+_freeze/
+.quarto/
+
+# Secretos y variables de entorno
+.env
+.env.*
+!.env.example
+
+# Archivos temporales del sistema
+.DS_Store
+Thumbs.db
+
+# Informes HTML generados por Quarto
+notebooks/*.html
+reports/*.html
+
+# Datos generados: no versionar archivos procesados
+data/processed/*

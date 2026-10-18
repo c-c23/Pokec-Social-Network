@@ -1,0 +1,155 @@
+
+---
+title: "Exploración y análisis de datos — Pokec"
+subtitle: "Taller de Introducción a Ciencia de Datos"
+author: "Proyecto de investigación GNN"
+date: today
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: false
+    embed-resources: true
+execute:
+  echo: true
+  warning: false
+  message: false
+jupyter: python3
+---
+
+# 1. Introducción
+
+## 1.1. Objetivo
+
+Este cuaderno tiene como objetivo caracterizar el conjunto de datos de perfiles de Pokec, evaluar su calidad y explorar sus variables para construir progresivamente una matriz de características adecuada para el análisis estadístico y las actividades del taller.
+
+El análisis se desarrollará sin modificar el archivo original. Las decisiones de limpieza, tratamiento de valores faltantes y transformación de variables se documentarán antes de aplicarse.
+
+## 1.2. Descripción inicial del conjunto de datos
+
+Pokec es una red social cuyos perfiles contienen información demográfica, preferencias personales, intereses y otros atributos. El archivo utilizado en este proyecto es `soc-pokec-profiles.txt.gz`.
+
+Según la validación estructural realizada previamente, el esquema documentado contiene 59 columnas. Cada registro del archivo original presenta además un campo vacío final debido a una tabulación al terminar la línea. Ese campo deberá excluirse durante la lectura.
+
+# 2. Preparación del entorno
+
+```{python}
+from pathlib import Path
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+pd.set_option("display.max_columns", 100)
+pd.set_option("display.max_colwidth", 100)
+
+sns.set_theme(style="whitegrid")
+
+print("Versión de pandas:", pd.__version__)
+print("Versión de NumPy:", np.__version__)
+print("Entorno de análisis preparado.")
+```
+
+# 3. Carga de los datos
+
+## 3.1. Definición del esquema
+
+```{python}
+COLUMNAS = [
+    "user_id", "public", "completion_percentage", "gender", "region",
+    "last_login", "registration", "AGE", "body",
+    "I_am_working_in_field", "spoken_languages", "hobbies",
+    "I_most_enjoy_good_food", "pets", "body_type", "my_eyesight",
+    "eye_color", "hair_color", "hair_type",
+    "completed_level_of_education", "favourite_color",
+    "relation_to_smoking", "relation_to_alcohol", "sign_in_zodiac",
+    "on_pokec_i_am_looking_for", "love_is_for_me",
+    "relation_to_casual_sex", "my_partner_should_be",
+    "marital_status", "children", "relation_to_children",
+    "I_like_movies", "I_like_watching_movie", "I_like_music",
+    "I_mostly_like_listening_to_music", "the_idea_of_good_evening",
+    "I_like_specialties_from_kitchen", "fun",
+    "I_am_going_to_concerts", "my_active_sports",
+    "my_passive_sports", "profession", "I_like_books",
+    "life_style", "music", "cars", "politics", "relationships",
+    "art_culture", "hobbies_interests", "science_technologies",
+    "computers_internet", "education", "sport", "movies",
+    "travelling", "health", "companies_brands", "more"
+]
+
+print("Columnas documentadas:", len(COLUMNAS))
+```
+
+## 3.2. Localización del archivo
+
+Se utilizará una ruta relativa al cuaderno para evitar depender de una ruta absoluta específica del equipo.
+
+```{python}
+RUTA_DATOS = (
+    Path("..") / "data" / "raw" / "soc-pokec-profiles.txt.gz"
+).resolve()
+
+if not RUTA_DATOS.is_file():
+    raise FileNotFoundError(
+        f"No se encontró el archivo de datos: {RUTA_DATOS}"
+    )
+
+print("Archivo encontrado:", RUTA_DATOS)
+print(f"Tamaño: {RUTA_DATOS.stat().st_size / (1024**2):.2f} MB")
+```
+
+## 3.3. Lectura y normalización inicial
+
+El archivo está comprimido en gzip y utiliza tabulaciones como separadores. El texto literal `"null"` se interpretará como valor faltante. Se seleccionan las 59 columnas documentadas para descartar el campo vacío final que ya identificamos.
+
+```{python}
+df = pd.read_csv(
+    RUTA_DATOS,
+    sep="\t",
+    compression="gzip",
+    header=None,
+    names=COLUMNAS,
+    usecols=range(len(COLUMNAS)),
+    na_values=["null"],
+    keep_default_na=True,
+    dtype="string",
+    low_memory=False
+)
+
+print("Dimensiones del conjunto:", df.shape)
+print("Columnas esperadas:", len(COLUMNAS))
+print("¿Coincide el número de columnas?", df.shape[1] == len(COLUMNAS))
+```
+
+## 3.4. Inspección inicial
+
+```{python}
+display(df.head())
+```
+
+```{python}
+display(
+    pd.DataFrame({
+        "indicador": [
+            "Número de registros",
+            "Número de columnas",
+            "Celdas totales",
+            "Celdas faltantes"
+        ],
+        "valor": [
+            df.shape[0],
+            df.shape[1],
+            df.size,
+            int(df.isna().sum().sum())
+        ]
+    })
+)
+```
+
+# 4. Primera conclusión
+
+En esta etapa se comprueba que el archivo se pueda leer, que el esquema coincida con las 59 variables documentadas y que los valores `"null"` se reconozcan como faltantes.
+
+Estos controles son preliminares: todavía debemos examinar los tipos semánticos, los rangos, la calidad de los valores, la distribución de los datos faltantes y la naturaleza estructurada o textual de cada variable.
