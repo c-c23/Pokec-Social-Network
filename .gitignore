@@ -39,7 +39,11 @@ Thumbs.db
 
 # Informes HTML generados por Quarto
 notebooks/*.html
+notebooks/*_files/
 reports/*.html
 
-# Datos generados: no versionar archivos procesados
+# Datos generados: no versionar archivos procesados ni artefactos pesados (>100 MB)
 data/processed/*
+notebooks/datos_preparados/pokec_preparado.pkl
+notebooks/embeddings_pokec/
+notebooks/modelos/

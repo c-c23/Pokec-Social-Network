@@ -1,0 +1,336 @@
+---
+title: "Análisis de Redes Sociales (SNA), Homofilia y Feature Engineering de Grafos"
+subtitle: "Taller — Introducción a la Ciencia de los Datos | Pokec Social Network"
+author: Cristian Camilo Galeano Largo
+date: today
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    df-print: paged
+execute:
+  echo: true
+  warning: false
+  message: false
+jupyter: python3
+---
+
+# Introducción y Fundamentos del Análisis de Redes
+
+En los talleres anteriores se exploraron y modelaron los perfiles individuales de los usuarios de la red social **Pokec** como entidades tabulares aisladas. Sin embargo, en el mundo real y particularmente en plataformas digitales, el comportamiento, las preferencias y los atributos demográficos de una persona están profundamente influenciados por su entorno y su red de contactos.
+
+El conjunto de datos Pokec contiene más de **1,63 millones de perfiles** y un grafo dirigido con más de **30,6 millones de relaciones de amistad** (`soc-pokec-relationships.txt.gz` / `relationships.csv.gz`). En este documento se incorpora el **Análisis de Redes Sociales** (*Social Network Analysis*, SNA) como puente entre la estadística tabular y la ciencia de datos en grafos.
+
+## Objetivos del Cuaderno
+
+1. **Extracción de Métricas Topológicas por Usuario (Micro-nivel):**
+   - Cuantificar el grado de entrada (*in-degree*, popularidad/seguidores) y grado de salida (*out-degree*, sociabilidad activa).
+   - Calcular la reciprocidad y el volumen de amistades mutuas (lazos fuertes vs. unidireccionales).
+   - Evaluar el coeficiente de agrupamiento local (*Local Clustering Coefficient*) o densidad de la ego-red.
+2. **Estudio del Fenómeno de Homofilia y Asortatividad (Meso-nivel):**
+   - Evaluar la asortatividad de Newman para edad (*¿los usuarios se conectan preferentemente con coetáneos?*).
+   - Analizar la homofilia en conductas y estilos de vida (consumo de alcohol y tabaco entre amigos) mediante matrices de transición y pruebas de independencia $\chi^2$.
+3. **Feature Engineering de Grafo (Atributos Contextuales del Vecindario):**
+   - Generar variables agregadas basadas en los amigos directos de cada usuario (edad promedio, proporción de fumadores, proporción de bebedores y composición de género).
+4. **Modelado Supervisado Enriquecido con Estructura de Red:**
+   - Evaluar el impacto de incorporar variables topológicas y de vecindario en la clasificación del grupo etario (`age_group`), comparando directamente el rendimiento frente al modelo puramente tabular.
+5. **Persistencia y Preparación para el Frontend:**
+   - Serializar los modelos y exportar subconjuntos enriquecidos en formato `.parquet` para su consumo ágil en aplicaciones y tableros interactivos.
+
+---
+
+# Configuración del Entorno y Carga de Datos
+
+Se importan las bibliotecas necesarias para manipulación numérica de alto rendimiento, análisis de datos, modelado y visualización.
+
+```{python}
+from pathlib import Path
+import time
+import numpy as np
+import pandas as pd
+import scipy.sparse as sp
+import matplotlib.pyplot as plt
+import seaborn as sns
+import joblib
+
+from scipy.stats import chi2_contingency
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    classification_report,
+    confusion_matrix
+)
+
+pd.set_option("display.max_columns", 100)
+pd.set_option("display.max_rows", 100)
+pd.set_option("display.float_format", lambda x: f"{x:,.4f}")
+
+sns.set_theme(style="whitegrid")
+SEMILLA = 42
+np.random.seed(SEMILLA)
+```
+
+## Rutas y Carga de los Datasets
+
+Se localiza el archivo de perfiles previamente procesado (`pokec_preparado.pkl`) y el archivo de relaciones (`relationships.csv.gz`).
+
+```{python}
+from pathlib import Path
+
+# Directorio raíz del proyecto
+DIRECTORIO_PROYECTO = Path(
+    r"C:\Investigacion-GNN\Proyecto_Pokec"
+)
+
+# Directorios de datos
+DIRECTORIO_RAW = DIRECTORIO_PROYECTO / "data" / "raw"
+DIRECTORIO_PROCESSED = DIRECTORIO_PROYECTO / "data" / "processed"
+
+# Archivos procesados
+ruta_rel = DIRECTORIO_PROCESSED / "relationships.csv.gz"
+ruta_perfiles = DIRECTORIO_PROCESSED / "profiles.csv.gz"
+ruta_features = DIRECTORIO_PROCESSED / "profiles_features.csv.gz"
+
+# Verificar existencia de los archivos
+archivos_requeridos = {
+    "Relaciones": ruta_rel,
+    "Perfiles": ruta_perfiles,
+    "Perfiles con características": ruta_features
+}
+
+for nombre, ruta in archivos_requeridos.items():
+    if not ruta.is_file():
+        raise FileNotFoundError(
+            f"No se encontró el archivo de {nombre}: {ruta}"
+        )
+    print(f"{nombre}: {ruta}")
+```
+
+```{python}
+import pandas as pd
+import time
+
+# Cargar perfiles originales procesados
+print("\nCargando perfiles...")
+t0 = time.time()
+
+df_perfiles = pd.read_csv(
+    ruta_perfiles,
+    compression="gzip"
+)
+
+print(
+    f"Perfiles cargados: {len(df_perfiles):,} "
+    f"registros en {time.time() - t0:.2f} segundos."
+)
+
+# Cargar perfiles con características
+print("\nCargando perfiles con características...")
+t0 = time.time()
+
+df_features = pd.read_csv(
+    ruta_features,
+    compression="gzip"
+)
+
+print(
+    f"Perfiles con características cargados: {len(df_features):,} "
+    f"registros en {time.time() - t0:.2f} segundos."
+)
+
+# Cargar relaciones dirigidas
+print("\nCargando relaciones...")
+t0 = time.time()
+
+df_relaciones = pd.read_csv(
+    ruta_rel,
+    compression="gzip",
+    dtype={
+        "source_id": "int32",
+        "target_id": "int32"
+    }
+)
+
+print(
+    f"Relaciones cargadas: {len(df_relaciones):,} "
+    f"aristas en {time.time() - t0:.2f} segundos."
+)
+```
+
+
+```{python}
+print("ESTRUCTURA DE PERFILES")
+display(df_perfiles.head())
+print(df_perfiles.info())
+
+print("\nESTRUCTURA DE PERFILES CON CARACTERÍSTICAS")
+display(df_features.head())
+print(df_features.info())
+
+print("\nESTRUCTURA DE RELACIONES")
+display(df_relaciones.head())
+print(df_relaciones.info())
+
+print("Columnas de relaciones:")
+print(df_relaciones.columns.tolist())
+
+print("\nColumnas de perfiles:")
+print(df_perfiles.columns.tolist())
+
+print("\nColumnas de perfiles con características:")
+print(df_features.columns.tolist())
+```
+---
+
+```{python}
+# --------------------------------------------------
+# 1. Obtener los identificadores de las relaciones
+# --------------------------------------------------
+
+sources = df_relaciones["source_id"].to_numpy(dtype=np.int64)
+targets = df_relaciones["target_id"].to_numpy(dtype=np.int64)
+
+user_ids = df_features["user_id"].to_numpy(dtype=np.int64)
+
+# --------------------------------------------------
+# 2. Validar identificadores
+# --------------------------------------------------
+
+if np.any(sources < 0) or np.any(targets < 0):
+    raise ValueError("Existen identificadores negativos en las relaciones.")
+
+if np.any(user_ids < 0):
+    raise ValueError("Existen identificadores negativos en los perfiles.")
+
+if df_features["user_id"].duplicated().any():
+    raise ValueError("Existen user_id duplicados en los perfiles.")
+
+# --------------------------------------------------
+# 3. Calcular grados de entrada y salida
+# --------------------------------------------------
+
+max_user_id = max(
+    sources.max(),
+    targets.max(),
+    user_ids.max()
+)
+
+in_degree_arr = np.bincount(
+    targets,
+    minlength=max_user_id + 1
+)
+
+out_degree_arr = np.bincount(
+    sources,
+    minlength=max_user_id + 1
+)
+
+# --------------------------------------------------
+# 4. Asignar grados según user_id real
+# --------------------------------------------------
+
+df_features["in_degree"] = in_degree_arr[user_ids]
+
+df_features["out_degree"] = out_degree_arr[user_ids]
+
+df_features["total_degree"] = (
+    df_features["in_degree"] +
+    df_features["out_degree"]
+)
+
+# --------------------------------------------------
+# 5. Calcular popularidad relativa
+# --------------------------------------------------
+
+df_features["popularity_ratio"] = np.divide(
+    df_features["in_degree"],
+    df_features["total_degree"],
+    out=np.full(len(df_features), np.nan),
+    where=df_features["total_degree"].to_numpy() > 0
+)
+
+df_features["popularity_ratio"] = (
+    df_features["popularity_ratio"].round(4)
+)
+
+print("Métricas topológicas calculadas correctamente.")
+```
+
+```{python}
+print("10 usuarios con mayor grado de entrada:")
+
+display(
+    df_features[
+        ["user_id", "in_degree", "out_degree", "total_degree"]
+    ]
+    .nlargest(10, "in_degree")
+)
+
+print("10 usuarios con mayor grado de salida:")
+
+display(
+    df_features[
+        ["user_id", "in_degree", "out_degree", "total_degree"]
+    ]
+    .nlargest(10, "out_degree")
+)
+```
+
+```{python}
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+
+# Grado de entrada
+conteo_in = (
+    pd.Series(in_degree_arr[in_degree_arr > 0])
+    .value_counts()
+    .sort_index()
+)
+
+axes[0].scatter(
+    conteo_in.index,
+    conteo_in.values,
+    alpha=0.6,
+    s=15
+)
+
+axes[0].set_xscale("log")
+axes[0].set_yscale("log")
+axes[0].set_title("Distribución del grado de entrada")
+axes[0].set_xlabel(r"Grado de entrada ($k_{in}$)")
+axes[0].set_ylabel("Frecuencia")
+
+# Grado de salida
+conteo_out = (
+    pd.Series(out_degree_arr[out_degree_arr > 0])
+    .value_counts()
+    .sort_index()
+)
+
+axes[1].scatter(
+    conteo_out.index,
+    conteo_out.values,
+    alpha=0.6,
+    s=15
+)
+
+axes[1].set_xscale("log")
+axes[1].set_yscale("log")
+axes[1].set_title("Distribución del grado de salida")
+axes[1].set_xlabel(r"Grado de salida ($k_{out}$)")
+axes[1].set_ylabel("Frecuencia")
+
+plt.suptitle(
+    "Distribución de grados en la red social Pokec",
+    fontsize=14
+)
+
+plt.tight_layout()
+plt.show()
+```

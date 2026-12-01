@@ -1,0 +1,64 @@
+{
+    "total_usuarios": 1632803,
+    "total_relaciones": 30622564,
+    "total_aristas_mutuas": 8320600,
+    "tasa_reciprocidad_global_pct": 54.34,
+    "f1_macro_linea_base_tabular": 0.4683,
+    "f1_macro_modelo_red": 0.6899,
+    "accuracy_modelo_red": 0.724,
+    "mejora_f1_pct": 22.16,
+    "varianza_pca_2d_pct": 60.63,
+    "clases_objetivo": [
+        "Adolescencia",
+        "Adultos",
+        "Adultos de mayor edad",
+        "Adultos jóvenes"
+    ],
+    "arquetipos_clusters": {
+        "0": "Cluster 0: Mujeres jóvenes sociables",
+        "1": "Cluster 1: Hombres jóvenes expuestos (Público/IMC)",
+        "2": "Cluster 2: Adultos reservados (Privado/Mayor edad)"
+    },
+    "top_features_shap": [
+        {
+            "Característica": "friends_mean_age",
+            "Impacto Medio SHAP (|val|)": 1.3934035883314542
+        },
+        {
+            "Característica": "in_degree_log",
+            "Impacto Medio SHAP (|val|)": 0.3234227232738125
+        },
+        {
+            "Característica": "IMC",
+            "Impacto Medio SHAP (|val|)": 0.27700389335584213
+        },
+        {
+            "Característica": "height_cm",
+            "Impacto Medio SHAP (|val|)": 0.23748539235950614
+        },
+        {
+            "Característica": "out_degree_log",
+            "Impacto Medio SHAP (|val|)": 0.23123529338181031
+        },
+        {
+            "Característica": "weight_kg",
+            "Impacto Medio SHAP (|val|)": 0.2111896737283467
+        },
+        {
+            "Característica": "gender",
+            "Impacto Medio SHAP (|val|)": 0.10085570855769053
+        },
+        {
+            "Característica": "reciprocity_ratio",
+            "Impacto Medio SHAP (|val|)": 0.0951623162265667
+        },
+        {
+            "Característica": "public",
+            "Impacto Medio SHAP (|val|)": 0.08205662006687761
+        },
+        {
+            "Característica": "completion_percentage",
+            "Impacto Medio SHAP (|val|)": 0.07373069465674857
+        }
+    ]
+}

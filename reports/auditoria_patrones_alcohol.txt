@@ -1,0 +1,571 @@
+
+======================================================================
+TOP 50 EN 'otro_o_ambiguo' ACTUAL
+======================================================================
+relation_to_alcohol
+nie                       678
+ako kedy                  542
+...                       456
+nepiem                    455
+nepijem vobec             452
+:d                        336
+pozitivny                 325
+nemusim                   324
+ne pijem                  302
+:)                        292
+fuj                       284
+kladny                    249
+nemam                     247
+ee                        234
+abstinent, nepijem        216
+abstinent :d              211
+abstinent, nikdy          204
+vobec nepijem             178
+negativny                 162
+niekedy                   157
+prilezitosne              150
+nepijem...                147
+ja nepijem                145
+vobec                     143
+pijem prilezitosne        142
+mam                       141
+nepijem :)                136
+dobry                     130
+ziaden                    130
+nepijem :d                129
+no coment                 128
+♥                         127
+abstinent :)              125
+ne                        125
+nic                       123
+sem-tam                   121
+malokedy                  121
+no                        120
+alkoholik                 115
+prilezitostny             111
+a                         108
+?                         105
+i drink occasionally      104
+nepijem!                   95
+nepiju                     94
+xxx                        93
+nepijem, kym sa nepije     93
+-                          93
+ok                         89
+alkohol nemusim            88
+
+======================================================================
+TOP 50 EN 'ambiguo_mixto' ACTUAL
+======================================================================
+relation_to_alcohol
+abstinent, pijem prilezitostne                                  1853
+pijem prilezitostne, abstinent                                   495
+pijem pravidelne, pijem prilezitostne                            383
+uz nepijem, pijem prilezitostne                                  322
+pijem prilezitostne, pijem pravidelne                            311
+pijem prilezitostne, uz nepijem                                  270
+abstinent, uz nepijem, pijem pravidelne, pijem prilezitostne     160
+abstinent, pijem pravidelne                                      150
+nepijem, pijem prilezitostne                                     142
+uz nepijem, abstinent, pijem pravidelne, pijem prilezitostne     135
+uz nepijem, pijem pravidelne                                      80
+pijem pravidelne, abstinent                                       68
+pijem pravidelne, uz nepijem                                      64
+abstinent, pijem pravidelne, pijem prilezitostne, uz nepijem      57
+pijem prilezitostne, nepijem                                      40
+pijem pravidelne, pijem prilezitostne, uz nepijem, abstinent      21
+abstinent, pijem pravidelne, pijem prilezitostne                  20
+abstinent, uz nepijem, pijem prilezitostne                        19
+pijem prilezitostne, uz nepijem, abstinent, pijem pravidelne      19
+uz nepijem, pijem pravidelne, pijem prilezitostne                 19
+pijem prilezitostne, abstinent, uz nepijem, pijem pravidelne      16
+pijem pravidelne, pijem prilezitostne, abstinent, uz nepijem      15
+uz nepijem, abstinent, pijem pravidelne                           14
+pijem prilezitostne, pijem pravidelne, abstinent, uz nepijem      14
+uz nepijem, abstinent, pijem prilezitostne                        14
+pijem prilezitostne, pijem pravidelne, uz nepijem                 13
+pijem prilezitostne, kazdy den                                    13
+pijem prilezitostne, abstinent, pijem pravidelne, uz nepijem      12
+abstinent, , pijem prilezitostne                                  12
+pijem pravidelne prilezitostne                                    12
+nepijem, pijem pravidelne                                         12
+pijem pravidelne, pijem prilezitostne, uz nepijem                 12
+abstinent , pijem prilezitostne                                   11
+abstinent, uz nepijem, pijem pravidelne                           11
+pijem prilezitostne kazdy den                                     10
+pijem prilezitostne, pijem pravidelne, uz nepijem, abstinent      10
+pijem prilezitostne, abstinent, uz nepijem                        10
+abstinent,, pijem prilezitostne                                   10
+abstinent, pijem prilezitostne, pijem pravidelne                  10
+pijem prilezitostne pravidelne                                    10
+pijem prilezitostne, skor abstinent                               10
+abstinent, uz nepijem, pijem prilezitostne, pijem pravidelne      10
+uz nepijem, pijem pravidelne, pijem prilezitostne, abstinent       9
+uz nepijem, pijem prilezitostne, pijem pravidelne                  9
+pijem prilezitostne, skor nepijem                                  9
+pijem pravidelne, uz nepijem, abstinent, pijem prilezitostne       9
+pijem prilezitostne, pijem pravidelne, abstinent                   9
+abstinent, pijem prilezitostne, uz nepijem                         8
+pijem pravidelne, abstinent, uz nepijem, pijem prilezitostne       8
+pijem prilezitostne, kazdy den je prilezitost                      7
+
+======================================================================
+TOP 50 EN 'exconsumo' ACTUAL
+======================================================================
+relation_to_alcohol
+uz nepijem                       20538
+abstinent, uz nepijem              343
+uz nepijem, abstinent              311
+uz nepijem :d                       84
+uz nepijem :)                       45
+uz nepijem, :d                      21
+uz nepijem vobec                    18
+uz nepijem xd                       15
+uz nepijem, nepijem                 15
+uz nepijem:d                        14
+uz nepijem, :)                      14
+uz nepijem :d:d                     12
+nepijem, uz nepijem                 11
+uz nepijem...                       10
+uz nepijem :-)                      10
+uz nepijem :p                        9
+uz nepijem:)                         9
+uz nepijem =d                        9
+uz nepijem :))                       7
+uz nepijem!                          7
+uz nepijem, iba prilezitostne        7
+uz nepijem malo                      7
+uz nepijem, nemozem                  6
+uz nepijem, prilezitostne            6
+uz nepijem vodu                      6
+uz nepijem hahaha                    6
+uz nepijem, ani som nepil            6
+uz nepijem prilezitostne             6
+uz nepijem ;)                        5
+uz nepijem, malo                     5
+uz nepijem.                          5
+uz nepijem , abstinent               5
+uz nepijem pravidelne                5
+uz nepijem, od vcera                 5
+uz nepijem !                         5
+uz nepijem, :)))                     5
+uz nepijem :ddd                      4
+uz nepijem, sem tam                  4
+uz nepijem :)))                      4
+uz nepijem, konecne                  4
+uz nepijem, skoro                    4
+uz nepijem, hehe                     4
+uz nepijem, vobec                    4
+uz nepijem, :-)                      4
+uz nepijem, stacilo                  4
+uz nepijem :d :d                     4
+uz nepijem, len prilezitostne        4
+uz nepijem:-)                        4
+uz nepijem, snazim sa                4
+uz nepijem,                          4
+
+======================================================================
+TOP 50 EN 'no_consume' ACTUAL
+======================================================================
+relation_to_alcohol
+abstinent          158652
+nepijem             20972
+nikdy                 912
+ziadny                525
+nepijem alkohol       239
+abstinentka            68
+nikdy nepijem          37
+ziadny alkohol          2
+
+======================================================================
+TOP 50 EN 'ocasional' ACTUAL
+======================================================================
+relation_to_alcohol
+pijem prilezitostne                                                                           364803
+prilezitostne                                                                                   3540
+sem tam                                                                                          631
+obcas                                                                                            530
+len prilezitostne                                                                                331
+pijem prilezitostne :d                                                                           276
+pijem prilezitostne...                                                                           241
+pijem prilezitostne, prilezitost sa vzdy najde                                                   236
+pijem prilezitostne :)                                                                           236
+pijem len prilezitostne                                                                          220
+inteligentny clovek je nuteny obcas sa opit, aby mohol stravit cas s tymi blaznami naokolo       181
+sem tam si dam                                                                                   147
+iba prilezitostne                                                                                145
+pijem prilezitostne, :)                                                                          137
+pijem prilezitostne, sem tam                                                                     137
+pijem prilezitostne, ako kedy                                                                    120
+pijem prilezitostne, :d                                                                          119
+pijem prilezitostne.                                                                             119
+pijem prilezitostne, skoro vobec                                                                 101
+piji prilezitostne                                                                                98
+pijem prilezitostne, velmi malo                                                                   94
+pijem iba prilezitostne                                                                           92
+pijem prilezitostne..                                                                             92
+pijem prilezitostne, na oslavach                                                                  91
+pijem prilezitostne, ...                                                                          81
+pijem prilezitostne, prilezitost sa najde vzdy                                                    80
+pijem prilezitostne:)                                                                             77
+pijem prilezitostne, a prilezitost sa vzdy najde                                                  76
+pijem prilezitostne....                                                                           75
+obcas si dam                                                                                      75
+pijem prilezitostne :p                                                                            74
+sem tam si taky dam                                                                               69
+pijem prilezitostne, ale prilezitost sa vzdy najde                                                67
+pijem prilezitostne:d                                                                             66
+pijem prilezitostne,                                                                              64
+pijem prilezitostne, :-)                                                                          60
+pijem obcas                                                                                       58
+pijem prilezitostne, sem-tam                                                                      54
+pijem sem tam                                                                                     51
+prilezitostne :)                                                                                  49
+pijem prilezitostne, malokedy                                                                     46
+pijem velmi prilezitostne                                                                         46
+pijem prilezitostne, len na oslavach                                                              46
+pijem prilezitostne ;)                                                                            45
+pijem prilezitostne, obcas                                                                        44
+pijem prilezitostne, malo kedy                                                                    44
+nepijem len prilezitostne                                                                         43
+prilezitostne :d                                                                                  43
+pijem prilezitostne, ale velmi malo                                                               42
+pijem prilezitostne, .                                                                            42
+
+======================================================================
+TOP 50 EN 'habitual' ACTUAL
+======================================================================
+relation_to_alcohol
+pijem pravidelne                                  14168
+pijem pravidelne :d                                  67
+pijem pravidelne vodu                                62
+pijem pravidelne, vodu                               40
+pijem kazdy den                                      28
+pijem pravidelne, kazdy den                          22
+pijem pravidelne :)                                  21
+kazdy den                                            15
+pijem pravidelne, kazdy piatok                       14
+pijem pravidelne, :d                                 14
+pijem pravidelne cistu vodu                          13
+pijem pravidelne, alkoholik                          12
+pijem pravidelne ale vodu                            12
+pijem pravidelne:d                                   11
+pijem pravidelne vodu z vodovodu                     11
+pijem pravidelne, ale vodu                           10
+pijem pravidelne, pit sa musi                        10
+pijem pravidelne, :-)                                10
+pijem pravidelne nealko                              10
+pijem pravidelne, dodrziavam pitny rezim             10
+pijem pravidelne, pivo                                9
+pijem pravidelne, pitny rezim treba dodrziavat        9
+pijem pravidelne :-)                                  9
+pijem pravidelne (vodu)                               8
+pijem pravidelne xd                                   8
+pijem pravidelne, dodrzujem pitny rezim               8
+pijem pravidelne, notorik                             7
+pijem pravidelne h2o                                  7
+pijem pravidelne, kazdy vikend                        7
+pijem pravidelne, ako duha                            7
+pijem , pijem pravidelne                              7
+pijem pravidelne, kofolu                              7
+pijem pravidelne, :)                                  7
+pijem pravidelne noa? :)                              6
+pijem pravidelne...vodu                               6
+pijem pravidelne pivo                                 6
+pijem pravidelne, treba dodrziavat pitny rezim        6
+pijem pravidelne, ako kedy                            6
+pijem pravidelne :p                                   6
+pijem pravidelne kazdy den                            6
+pijem pravidelne kazdy vikend                         5
+pijem pravidelne, furt                                5
+pijem pravidelne dodrziavam pitny rezim               5
+pijem pravidelne vodu :d                              5
+pijem pravidelne:)                                    5
+pijem pravidelne, pitny rezim musi byt                5
+pijem pravidelne, cistu vodu                          5
+pijem pravidelne, ked sa da                           5
+pijem pravidelne, som alkoholik                       5
+pijem pravidelne ;d                                   5
+
+======================================================================
+TOP 50 EN 'frecuencia_ambigua' ACTUAL
+======================================================================
+relation_to_alcohol
+pijem            751
+alkohol            1
+pijem alkohol      1
+
+======================================================================
+EXCONSUMO COMBINADO CON EXCEPCIÓN O CONSUMO ACTUAL (3,051 perfiles)
+======================================================================
+relation_to_alcohol
+uz nepijem, pijem prilezitostne                                 322
+pijem prilezitostne, uz nepijem                                 270
+abstinent, uz nepijem, pijem pravidelne, pijem prilezitostne    160
+uz nepijem, abstinent, pijem pravidelne, pijem prilezitostne    135
+uz nepijem, pijem pravidelne                                     80
+pijem pravidelne, uz nepijem                                     64
+abstinent, pijem pravidelne, pijem prilezitostne, uz nepijem     57
+pijem pravidelne, pijem prilezitostne, uz nepijem, abstinent     21
+abstinent, uz nepijem, pijem prilezitostne                       19
+pijem prilezitostne, uz nepijem, abstinent, pijem pravidelne     19
+uz nepijem, pijem pravidelne, pijem prilezitostne                19
+pijem prilezitostne, abstinent, uz nepijem, pijem pravidelne     16
+pijem pravidelne, pijem prilezitostne, abstinent, uz nepijem     15
+uz nepijem, abstinent, pijem pravidelne                          14
+pijem prilezitostne, pijem pravidelne, abstinent, uz nepijem     14
+uz nepijem, abstinent, pijem prilezitostne                       14
+pijem prilezitostne, pijem pravidelne, uz nepijem                13
+pijem prilezitostne, abstinent, pijem pravidelne, uz nepijem     12
+pijem pravidelne, pijem prilezitostne, uz nepijem                12
+abstinent, uz nepijem, pijem pravidelne                          11
+pijem prilezitostne, pijem pravidelne, uz nepijem, abstinent     10
+pijem prilezitostne, abstinent, uz nepijem                       10
+abstinent, uz nepijem, pijem prilezitostne, pijem pravidelne     10
+uz nepijem, pijem pravidelne, pijem prilezitostne, abstinent      9
+uz nepijem, pijem prilezitostne, pijem pravidelne                 9
+pijem pravidelne, uz nepijem, abstinent, pijem prilezitostne      9
+abstinent, pijem prilezitostne, uz nepijem                        8
+pijem pravidelne, abstinent, uz nepijem, pijem prilezitostne      8
+uz nepijem, iba prilezitostne                                     7
+abstinent, pijem prilezitostne, pijem pravidelne, uz nepijem      7
+abstinent, pijem pravidelne, uz nepijem, pijem prilezitostne      6
+uz nepijem, prilezitostne                                         6
+uz nepijem, pijem pravidelne, abstinent                           6
+abstinent, pijem pravidelne, uz nepijem                           6
+pijem prilezitostne, uz nepijem, abstinent                        6
+uz nepijem prilezitostne                                          6
+abstinent, pijem prilezitostne, uz nepijem, pijem pravidelne      5
+pijem pravidelne, uz nepijem, pijem prilezitostne                 5
+uz nepijem, pijem pravidelne, abstinent, pijem prilezitostne      5
+pijem pravidelne, uz nepijem, abstinent                           5
+
+======================================================================
+ABSTINENCIA COMBINADA CON EXCEPCIÓN O CONSUMO ('ale', 'ked', 'iba', 'len') (10,582 perfiles)
+======================================================================
+relation_to_alcohol
+nepijem len prilezitostne                  43
+abstinent, aj ked nemusim                  37
+som abstinent aj ked nemusim               35
+abstinent aj ked nemusim                   24
+nepijem iba prilezitostne                  24
+abstinent, len prilezitostne               19
+abstinent, iba prilezitostne               18
+som abstinent aj ked nemusim...            17
+nepijem, len prilezitostne                 15
+abstinent, obcas                           11
+nepijem, iba prilezitostne                 10
+nepijem len vodu                            9
+nepijem iba vodu                            8
+abstinent aj ked nemusim :d                 8
+abstinent mozno                             7
+som abstinent aj ked nemusim :d             7
+uz nepijem, iba prilezitostne               7
+abstinent, iba na oslavach                  6
+ked nemusim nepijem                         6
+abstinent, som abstinent aj ked nemusim     6
+nepijem len prilezitosne                    6
+som abstinent, aj ked nemusim...            6
+som abstinent aj ked nemusim....            6
+abstinent, pijem iba prilezitostne          5
+abstinent, pijem len prilezitostne          5
+nepijem ked neni co                         5
+abstinent, aj ked nemusim...                5
+abstinent, ale sem tam si dam               5
+nepijem,len prilezitostne                   5
+abstinent, iba niekedy                      5
+nepijem len obcas                           5
+abstinent, iba na silvestra                 4
+nepijem iba sem tam                         4
+abstinent, vynimocne                        4
+abstinent, len na oslavach                  4
+abstinent, mozno                            4
+nepijem ale budem                           4
+nepijem len niekedy                         4
+abstinent, len niekedy                      4
+som abstinent aj ked nemusim:d              4
+
+======================================================================
+OCASIONAL Y HABITUAL SIMULTÁNEOS (5,859 perfiles)
+======================================================================
+relation_to_alcohol
+pijem pravidelne, pijem prilezitostne                           383
+pijem prilezitostne, pijem pravidelne                           311
+abstinent, uz nepijem, pijem pravidelne, pijem prilezitostne    160
+uz nepijem, abstinent, pijem pravidelne, pijem prilezitostne    135
+abstinent, pijem pravidelne, pijem prilezitostne, uz nepijem     57
+pijem pravidelne, pijem prilezitostne, uz nepijem, abstinent     21
+abstinent, pijem pravidelne, pijem prilezitostne                 20
+pijem prilezitostne, uz nepijem, abstinent, pijem pravidelne     19
+pijem prilezitostne, prilezitost sa stale najde                  19
+uz nepijem, pijem pravidelne, pijem prilezitostne                19
+pijem prilezitostne, abstinent, uz nepijem, pijem pravidelne     16
+pijem pravidelne, pijem prilezitostne, abstinent, uz nepijem     15
+pijem prilezitostne, pijem pravidelne, abstinent, uz nepijem     14
+pijem prilezitostne, pijem pravidelne, uz nepijem                13
+pijem prilezitostne, kazdy den                                   13
+pijem prilezitostne, abstinent, pijem pravidelne, uz nepijem     12
+pijem pravidelne prilezitostne                                   12
+pijem pravidelne, pijem prilezitostne, uz nepijem                12
+pijem prilezitostne kazdy den                                    10
+pijem prilezitostne, pijem pravidelne, uz nepijem, abstinent     10
+abstinent, pijem prilezitostne, pijem pravidelne                 10
+pijem prilezitostne pravidelne                                   10
+abstinent, uz nepijem, pijem prilezitostne, pijem pravidelne     10
+uz nepijem, pijem pravidelne, pijem prilezitostne, abstinent      9
+uz nepijem, pijem prilezitostne, pijem pravidelne                 9
+pijem pravidelne, uz nepijem, abstinent, pijem prilezitostne      9
+pijem prilezitostne, pijem pravidelne, abstinent                  9
+pijem prilezitostne, prilezitost je stale                         8
+pijem pravidelne, abstinent, uz nepijem, pijem prilezitostne      8
+pijem prilezitostne, prilezitost sa najde stale                   8
+pijem prilezitostne, kazdy den je prilezitost                     7
+pijem prilezitostne, prilezitost sa najde kazdy den               7
+pijem prilezitostne, ale nie casto                                7
+abstinent, pijem prilezitostne, pijem pravidelne, uz nepijem      7
+pijem pravidelne, pijem prilezitostne, abstinent                  7
+abstinent, pijem pravidelne, uz nepijem, pijem prilezitostne      6
+pijem prilezitostne, prilezitost je kazdy den                     6
+pijem prilezitostne, a prilezitost sa najde kazdy den             6
+pijem prilezitostne, a prilezitost sa najde stale                 5
+pijem prilezitostne, nie casto                                    5
+
+======================================================================
+MUESTRAS REPRODUCIBLES POR CATEGORÍA ACTUAL (seed 42)
+======================================================================
+
+--- Categoría: desconocido (Total: 805,193) ---
+  [id: 1595935] '<VALOR AUSENTE>'
+  [id: 914802] '<VALOR AUSENTE>'
+  [id: 1604418] '<VALOR AUSENTE>'
+  [id: 472546] '<VALOR AUSENTE>'
+  [id: 994138] '<VALOR AUSENTE>'
+  [id: 1350542] '<VALOR AUSENTE>'
+  [id: 1520274] '<VALOR AUSENTE>'
+  [id: 1029697] '<VALOR AUSENTE>'
+  [id: 553182] '<VALOR AUSENTE>'
+  [id: 766531] '<VALOR AUSENTE>'
+  [id: 1499045] '<VALOR AUSENTE>'
+  [id: 599315] '<VALOR AUSENTE>'
+  [id: 1453282] '<VALOR AUSENTE>'
+  [id: 1146718] '<VALOR AUSENTE>'
+  [id: 1564759] '<VALOR AUSENTE>'
+
+--- Categoría: ocasional (Total: 456,438) ---
+  [id: 405407] 'pijem prilezitostne'
+  [id: 1306470] 'pijem prilezitostne'
+  [id: 380528] 'pijem prilezitostne, tiez zalezi aka to je prilezitost :o))'
+  [id: 1288224] 'prilezitostne     a tych prilezitosti je strasne malo'
+  [id: 106902] 'pijem prilezitostne'
+  [id: 1010573] 'pijem prilezitostne'
+  [id: 887346] 'pijem prilezitostne'
+  [id: 95973] 'iba prilezitosne, pijem prilezitostne'
+  [id: 1451146] 'pijem prilezitostne'
+  [id: 267746] 'pijem prilezitostne, skor nie.........'
+  [id: 328097] 'pijem prilezitostne'
+  [id: 680200] 'pijem prilezitostne'
+  [id: 623589] 'pijem prilezitostne a prilezitost sa predomnou neskryva :d'
+  [id: 56642] 'pijem prilezitostne'
+  [id: 802691] 'pijem prilezitostne'
+
+--- Categoría: otro_o_ambiguo (Total: 131,136) ---
+  [id: 1289997] 'nemusim'
+  [id: 98472] 'fuuuuuha'
+  [id: 173872] 'nepijem ale dalo by sa o tom diskutovat :d'
+  [id: 428711] 'to nie'
+  [id: 534287] 'abstinent, a co si mam dat vodku?ci ako'
+  [id: 94956] 'да :d'
+  [id: 2661] 'len beer , nic tvrde'
+  [id: 1052645] 'nie ja nepijem  vobec'
+  [id: 912305] 'niekedy si nerozumieme :)'
+  [id: 910075] 's vodkou a borovickou si rozumiem, len ostatni mi potom nerozumeju :d'
+  [id: 582210] 'ako kedy a kedy mam chut,ale opit sa neviem'
+  [id: 233197] 'len dedske sampanske'
+  [id: 546485] 'pijem minimalne-alkohol, ale mam ine zavislosti :-)'
+  [id: 471723] 'ehm :d tak ked je zabava, super ludia a chut tak si dam ...'
+  [id: 213592] 'bla'
+
+--- Categoría: ambiguo_mixto (Total: 10,764) ---
+  [id: 865797] 'ako sa vezme ale viac nepijem ako pijem'
+  [id: 927412] 'pijem prilezitostne, uz nepijem'
+  [id: 937027] 'som abstinent aj ked nemusim...........ale ne,pijem prilezitostne.....oslavy,cha...'
+  [id: 77913] 'pijem pravidelne, pijem prilezitostne'
+  [id: 140379] 'pijem prilezitostne, inak nepijem alko.'
+  [id: 702072] 'abstinent, pijem prilezitostne'
+  [id: 79085] 'pijem prilezitostne, no tak dost casto vzdy je neaka akce tak to ide'
+  [id: 987432] 'pijem pravidelne, abstinent'
+  [id: 686050] 'pijem pravidelne, prilezitostne pijem okenu ale vodu pijem furt'
+  [id: 933283] 'abstinent, uz nepijem, pijem pravidelne, pijem prilezitostne'
+  [id: 356144] 'uz nepijem,:d ale nie no jasnee ze pijem prileziitostne'
+  [id: 913827] 'abstinent, pijem prilezitostne'
+  [id: 22690] 'pijem prilezitostne .. dost&#39; casto !!:ddd'
+  [id: 48387] 'abstinent, pijem iba original kofolu :d'
+  [id: 1463539] 'mozno pijem mozno nepijem xd'
+
+--- Categoría: no_consume (Total: 181,407) ---
+  [id: 1032914] 'abstinent'
+  [id: 1598949] 'abstinent'
+  [id: 755123] 'abstinent'
+  [id: 549984] 'abstinent'
+  [id: 1409328] 'abstinent'
+  [id: 700562] 'abstinent'
+  [id: 1075566] 'abstinent'
+  [id: 952242] 'abstinent'
+  [id: 1069461] 'abstinent'
+  [id: 211531] 'abstinent'
+  [id: 206932] 'abstinent'
+  [id: 1232773] 'abstinent'
+  [id: 603503] 'abstinent'
+  [id: 353168] 'abstinent'
+  [id: 1005293] 'abstinent'
+
+--- Categoría: exconsumo (Total: 25,971) ---
+  [id: 742713] 'uz nepijem'
+  [id: 817096] 'uz nepijem'
+  [id: 690203] 'uz nepijem :d'
+  [id: 474958] 'uz nepijem'
+  [id: 145163] 'uz nepijem'
+  [id: 824868] 'uz nepijem'
+  [id: 1547729] 'uz nepijem'
+  [id: 274743] 'uz nepijem, a viem kedz mam dost ,ale nechyba mi to absolutne :)'
+  [id: 938994] 'uz nepijem'
+  [id: 1115444] 'uz nepijem iba ked me uhida zena'
+  [id: 424527] 'uz nepijem'
+  [id: 1337928] 'a uz nepijem ani prilezitostne'
+  [id: 539511] 'uz nepijem'
+  [id: 717524] 'uz nepijem'
+  [id: 753002] 'uz nepijem'
+
+--- Categoría: habitual (Total: 21,141) ---
+  [id: 1456932] 'pijem pravidelne'
+  [id: 33186] 'pijem pravidelne, len cistu vodu'
+  [id: 942006] ' pijem pravidelne'
+  [id: 411959] 'pijem pravidelne, h2o ;)'
+  [id: 1550906] 'pijem pravidelne'
+  [id: 617416] 'pijem pravidelne,vodu,kavu,dzusik ale nie alkohol:d'
+  [id: 1339561] 'pijem pravidelne, hlavne mineralku'
+  [id: 204024] 'pijem pravidelne, ok,priznavam sa...alkoholik!!!!...kazdy poharik chlastu skracu...'
+  [id: 682021] 'pijem pravidelne'
+  [id: 1379921] 'kazdy den'
+  [id: 343871] 'pijem pravidelne'
+  [id: 803497] 'pijem pravidelne, vodu'
+  [id: 905798] 'pijem pravidelne'
+  [id: 1424362] 'pijem pravidelne, ako kazdy slovak.'
+  [id: 1018899] 'pijem pravidelne'
+
+--- Categoría: frecuencia_ambigua (Total: 753) ---
+  [id: 1456968] 'pijem'
+  [id: 1267541] 'pijem'
+  [id: 654716] 'pijem'
+  [id: 133689] 'pijem'
+  [id: 370589] 'pijem'
+  [id: 1121123] 'pijem'
+  [id: 1067331] 'pijem'
+  [id: 426913] 'pijem'
+  [id: 547078] 'pijem'
+  [id: 1354091] 'pijem'
+  [id: 953828] 'pijem'
+  [id: 1343689] 'pijem'
+  [id: 615645] 'pijem'
+  [id: 1463224] 'pijem'
+  [id: 1179802] 'pijem'

@@ -1,0 +1,514 @@
+---
+title: "Análisis exploratorio de datos, preprocesamiento y aprendizaje no supervisado"
+subtitle: "Taller 1 — Parte 3: Reducción de dimensionalidad y aprendizaje no supervisado"
+author: Cristian Camilo Galeano Largo
+date: today
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    df-print: paged
+execute:
+  echo: true
+  warning: false
+  message: false
+jupyter: python3
+---
+
+
+```{python}
+#| echo: false
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+from sklearn.cluster import MiniBatchKMeans, KMeans
+from sklearn.metrics import silhouette_score, calinski_harabasz_score
+
+pd.set_option("display.max_columns", 100)
+pd.set_option("display.max_rows", 100)
+pd.set_option("display.float_format", lambda x: f"{x:,.3f}")
+
+sns.set_theme(style="whitegrid")
+SEMILLA = 42
+np.random.seed(SEMILLA)
+```
+
+
+
+```{python}
+#| echo: false
+rutas_candidatas = [
+    Path("datos_preparados") / "pokec_preparado.pkl",
+    Path("notebooks") / "datos_preparados" / "pokec_preparado.pkl",
+    Path.cwd() / "datos_preparados" / "pokec_preparado.pkl",
+    Path.cwd().parent / "notebooks" / "datos_preparados" / "pokec_preparado.pkl",
+]
+
+ruta_datos = next((r.resolve() for r in rutas_candidatas if r.is_file()), None)
+
+if ruta_datos is None:
+    raise FileNotFoundError(
+        "No se encontró el archivo pokec_preparado.pkl. "
+        "Verifique haber ejecutado previamente taller1_parte1.qmd."
+    )
+
+print("Cargando archivo preparado desde:", ruta_datos)
+df = pd.read_pickle(ruta_datos)
+print(f"Dimensiones globales del dataset: {df.shape[0]:,} filas × {df.shape[1]} columnas")
+```
+
+
+
+```{python}
+#| echo: false
+# Acotar variables biométricas
+rango_estatura = (100, 250)
+rango_peso = (25, 350)
+
+df.loc[~df["height_cm"].between(*rango_estatura), "height_cm"] = np.nan
+df.loc[~df["weight_kg"].between(*rango_peso), "weight_kg"] = np.nan
+
+# Variable derivada: IMC
+df["IMC"] = df["weight_kg"] / ((df["height_cm"] / 100) ** 2)
+
+# Filtrar valores extremos o matemáticamente inverosímiles de IMC
+df.loc[~df["IMC"].between(10, 60), "IMC"] = np.nan
+
+print("Estadísticos descriptivos del IMC generado:")
+display(df["IMC"].describe().to_frame().T)
+```
+
+```{python}
+#| echo: false
+variables_analisis = [
+    "AGE",
+    "height_cm",
+    "weight_kg",
+    "IMC",
+    "completion_percentage",
+    "gender",
+    "public"
+]
+
+# Filtrar registros con información completa en estas 7 dimensiones
+# y restringir la edad al rango poblacional auditado [12, 59]
+mascara_no_supervisada = (
+    df[variables_analisis].notna().all(axis=1)
+    & df["AGE"].between(12, 59)
+)
+
+df_analisis = df.loc[mascara_no_supervisada, variables_analisis + ["age_group", "gender_label", "alcohol_category", "smoking_category"]].copy()
+
+print(f"Población seleccionada para el análisis no supervisado: {len(df_analisis):,} perfiles")
+print(f"Proporción respecto al total del dataset Pokec: {len(df_analisis) / len(df) * 100:.2f} %")
+```
+
+
+```{python}
+#| echo: false
+scaler = StandardScaler()
+X_escalado = scaler.fit_transform(df_analisis[variables_analisis])
+
+df_escalado_resumen = pd.DataFrame(
+    X_escalado,
+    columns=variables_analisis
+).describe().loc[["mean", "std"]].T
+
+print("Verificación de escala (media ~ 0, desviación estándar ~ 1):")
+display(df_escalado_resumen)
+```
+
+---
+
+# Reducción de dimensionalidad: Análisis de Componentes Principales (PCA)
+
+El **Análisis de Componentes Principales (PCA)** es una técnica lineal no supervisada cuyo propósito es transformar un conjunto de variables correlacionadas en un nuevo sistema ortogonal de variables no correlacionadas (componentes principales), ordenadas de forma decreciente según la varianza explicada.
+
+## Ajuste y varianza explicada
+
+Se ajusta el modelo PCA sobre el espacio completo de las siete variables estandarizadas para analizar la distribución total de la varianza.
+
+```{python}
+pca = PCA(random_state=SEMILLA)
+pca.fit(X_escalado)
+
+varianza_individual = pca.explained_variance_ratio_
+varianza_acumulada = np.cumsum(varianza_individual)
+
+tabla_varianza = pd.DataFrame({
+    "Componente": [f"PC{i+1}" for i in range(len(variables_analisis))],
+    "Autovalor (Eigenvalue)": pca.explained_variance_,
+    "Varianza explicada (%)": varianza_individual * 100,
+    "Varianza acumulada (%)": varianza_acumulada * 100
+})
+
+display(tabla_varianza)
+```
+
+## Gráfico de sedimentación
+
+El gráfico de sedimentación permite identificar el "codo" de la curva y evaluar cuántos componentes retienen la mayor parte de la información.
+
+```{python}
+fig, ax1 = plt.subplots(figsize=(9, 5))
+
+barras = ax1.bar(
+    tabla_varianza["Componente"],
+    tabla_varianza["Varianza explicada (%)"],
+    color="#2b5c8f",
+    alpha=0.75,
+    label="Varianza individual (%)"
+)
+ax1.set_xlabel("Componentes Principales")
+ax1.set_ylabel("Varianza individual (%)", color="#2b5c8f")
+ax1.tick_params(axis="y", labelcolor="#2b5c8f")
+ax1.set_ylim(0, 50)
+
+# Línea acumulada
+ax2 = ax1.twinx()
+linea = ax2.plot(
+    tabla_varianza["Componente"],
+    tabla_varianza["Varianza acumulada (%)"],
+    color="#d95f02",
+    marker="o",
+    linewidth=2,
+    label="Varianza acumulada (%)"
+)
+ax2.axhline(70, color="gray", linestyle="--", alpha=0.7, label="Umbral 70 %")
+ax2.axhline(80, color="darkred", linestyle=":", alpha=0.7, label="Umbral 80 %")
+ax2.set_ylabel("Varianza acumulada (%)", color="#d95f02")
+ax2.tick_params(axis="y", labelcolor="#d95f02")
+ax2.set_ylim(0, 105)
+
+plt.title("Scree Plot — Análisis de Componentes Principales en Pokec", fontsize=13, pad=12)
+fig.tight_layout()
+plt.show()
+```
+ 
+> Las tres primeras componentes principales explican el **$73,7\,\%$** de la varianza total del sistema, con este valor se superando el umbral de $70\,\%$. Con las primeras cuatro componentes se alcanzan el **$86,05\,\%$**. Por el momento me voy a quedar con las 3 dimensiones en PCA para representar los datos en un grafico.
+
+## Interpretación de las cargas factoriales (*Loadings*)
+
+Las cargas (*loadings*) corresponden a los autovectores y representan la correlación o peso de cada variable original en la construcción de cada componente principal.
+
+```{python}
+loadings = pd.DataFrame(
+    pca.components_[:3, :],
+    columns=variables_analisis,
+    index=["PC1", "PC2", "PC3"]
+).T
+
+display(loadings.round(3))
+
+plt.figure(figsize=(9, 4))
+sns.heatmap(
+    loadings.T,
+    annot=True,
+    fmt=".3f",
+    cmap="vlag",
+    center=0,
+    cbar=True,
+    linewidths=0.5
+)
+plt.title("Cargas Factoriales (Loadings) de las 3 Primeras Componentes", fontsize=12)
+plt.tight_layout()
+plt.show()
+```
+
+
+## Proyección de los perfiles en el espacio factorial 2D
+
+Para visualizar la distribución geométrica sin saturar la gráfica, se proyecta una submuestra aleatoria representativa de $10.000$ perfiles en el plano bidimensional definido por $PC_1$ y $PC_2$.
+
+```{python}
+X_pca_3d = pca.transform(X_escalado)[:, :3]
+
+# Submuestra reproducible para visualización
+sub_idx = np.random.RandomState(SEMILLA).choice(len(df_analisis), size=10_000, replace=False)
+df_sub_vis = df_analisis.iloc[sub_idx].copy()
+df_sub_vis["PC1"] = X_pca_3d[sub_idx, 0]
+df_sub_vis["PC2"] = X_pca_3d[sub_idx, 1]
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+
+# Panel 1: Coloreado por género
+sns.scatterplot(
+    data=df_sub_vis,
+    x="PC1",
+    y="PC2",
+    hue="gender_label",
+    alpha=0.4,
+    palette={"Masculino": "#2b5c8f", "Femenino (supuesto)": "#d95f02"},
+    s=15,
+    ax=axes[0]
+)
+axes[0].set_title("Proyección PCA (PC1 vs PC2) según Género", fontsize=11)
+axes[0].set_xlabel("PC1: (42.9 %)")
+axes[0].set_ylabel("PC2: (17.7 %)")
+axes[0].legend(title="Género")
+
+# Panel 2: Coloreado por grupo de edad
+sns.scatterplot(
+    data=df_sub_vis,
+    x="PC1",
+    y="PC2",
+    hue="age_group",
+    alpha=0.4,
+    palette="viridis",
+    s=15,
+    ax=axes[1]
+)
+axes[1].set_title("Proyección PCA (PC1 vs PC2) según Grupo Etario", fontsize=11)
+axes[1].set_xlabel("PC1: (42.9 %)")
+axes[1].set_ylabel("PC2: (17.7 %)")
+axes[1].legend(title="Grupo etario")
+
+plt.tight_layout()
+plt.show()
+```
+
+En la primera gráfica se observa una clara separación clara de los perfiles por género, mientras que en la segunda se aprecia una distribución más difusa por grupos etarios, aunque con cierta tendencia a la segmentación de los adultos mayores hacia la parte superior del plano PCA. Esto con dos componentes principales.
+
+---
+
+# Aprendizaje no supervisado: Clustering de usuarios con K-Means
+
+## Número óptimo de clusters ($k$)
+
+### Método del codo 
+
+Se evalúa la inercia para valores de $k$ comprendidos entre $2$ y $7$:
+
+```{python}
+k_candidatos = range(2, 8)
+inercias = []
+
+for k in k_candidatos:
+    km_eval = MiniBatchKMeans(
+        n_clusters=k,
+        random_state=SEMILLA,
+        batch_size=4096,
+        n_init=3
+    )
+    km_eval.fit(X_pca_3d)
+    inercias.append(km_eval.inertia_)
+
+plt.figure(figsize=(8, 4))
+plt.plot(k_candidatos, inercias, marker="o", color="#2b5c8f", linewidth=2)
+plt.xlabel("Número de clusters (k)")
+plt.ylabel("Inercia intracluster (WCSS)")
+plt.title("Método del Codo para Selección de Clusters en Pokec", fontsize=12)
+plt.xticks(k_candidatos)
+plt.grid(True, linestyle="--", alpha=0.6)
+plt.show()
+```
+
+### Coeficiente de Silueta y Validación Geométrica
+
+Para validar cuantitativamente la cohesión y separación de los grupos, se calcula el **Coeficiente de Silueta** ($s \in [-1, 1]$) sobre una muestra aleatoria estratificada de $10.000$ observaciones:
+
+```{python}
+X_sub_silueta = X_pca_3d[sub_idx]
+siluetas = []
+
+for k in [3, 4, 5]:
+    km_sil = MiniBatchKMeans(n_clusters=k, random_state=SEMILLA, batch_size=2048, n_init=3)
+    etiquetas_sil = km_sil.fit_predict(X_sub_silueta)
+    score_sil = silhouette_score(X_sub_silueta, etiquetas_sil)
+    score_ch = calinski_harabasz_score(X_sub_silueta, etiquetas_sil)
+    siluetas.append({"k": k, "Silhouette Score": score_sil, "Calinski-Harabasz": score_ch})
+
+tabla_validacion_clusters = pd.DataFrame(siluetas)
+display(tabla_validacion_clusters.round(3))
+```
+
+> **Decisión Metodológica:**  
+> La configuración de **$k = 3$ clusters** alcanza el mayor coeficiente de silueta ($s = 0,35$)
+
+## Entrenamiento del modelo final con $k = 3$
+
+Se entrena el modelo de clustering sobre la totalidad de la muestra y se asignan las etiquetas correspondientes a cada perfil.
+
+```{python}
+kmeans_final = MiniBatchKMeans(
+    n_clusters=3,
+    random_state=SEMILLA,
+    batch_size=4096,
+    n_init=10
+)
+
+df_analisis["cluster"] = kmeans_final.fit_predict(X_pca_3d)
+
+distribucion_clusters = pd.DataFrame({
+    "Cantidad de usuarios": df_analisis["cluster"].value_counts().sort_index(),
+    "Proporción (%)": (df_analisis["cluster"].value_counts(normalize=True).sort_index() * 100).round(2)
+})
+
+display(distribucion_clusters)
+```
+
+---
+
+# Tabla comparativa de perfiles promedio
+
+Se calculan los descriptores estadísticos centrales (medias, porcentajes y modas) para cada uno de las tres agrupaciones:
+
+```{python}
+resumen_clusters = df_analisis.groupby("cluster")[variables_analisis].mean().T
+
+resumen_clusters.columns = [f"Cluster {c}" for c in resumen_clusters.columns]
+resumen_clusters["Media Global"] = df_analisis[variables_analisis].mean()
+
+# Añadir variables interpretativas clave
+resumen_clusters.loc["% Hombres (gender=1)"] = (
+    df_analisis.groupby("cluster")["gender"].mean() * 100
+).tolist() + [df_analisis["gender"].mean() * 100]
+
+resumen_clusters.loc["% Amigos Públicos (public=1)"] = (
+    df_analisis.groupby("cluster")["public"].mean() * 100
+).tolist() + [df_analisis["public"].mean() * 100]
+
+display(resumen_clusters.round(2))
+```
+
+Cluster 0: Perfiles jóvenes con predominio femenino
+
+- Edad media: 21.84 años.
+
+- Composición: 15.83 % hombres y 84.17 % mujeres.
+  
+- Estatura media: 164.69 cm.
+  
+- Peso medio: 51.97 kg.
+  
+- IMC medio: 19.14.
+  
+- Completitud del perfil: 60.23 %.
+  
+- Perfiles públicos: 74.26 %.
+  
+Se caracteriza por ser el grupo de menor edad promedio donde la mayoria son mujeres, tiene menor estatura, menor peso y una proporción relativamente alta de perfiles públicos. Ademas la variable de completitud tambien es relativamente alta, esto quiere decir que son perfiles de mujeres constantemente activas en la red social.
+
+Cluster 1: Perfiles masculinos con alta exposición pública. Estos dos cluster son los vistos en la grafica de PCA, donde se ve claramente que los hombres y mujeres se separan en una grafica de PC1 vs PC2 visto por genero.
+
+- Edad media: 25.14 años.
+ 
+- Composición: 96.58 % hombres y 3.42 % mujeres.
+ 
+- Estatura media: 179.55 cm.
+ 
+- Peso medio: 76.79 kg.
+ 
+- IMC medio: 23.83.
+ 
+- Completitud del perfil: 61.65 %.
+ 
+- Perfiles públicos: 98.45 %.
+ 
+Este grupo presenta un predominio masculino y la mayor proporción de perfiles públicos. También registra la mayor completitud promedio de los tres grupos.
+
+Cluster 2: Perfiles de mayor edad y mayor privacidad
+
+- Edad media: 30.55 años.
+ 
+- Composición: 86.32 % hombres y 13.68 % mujeres.
+ 
+- Estatura media: 179.28 cm.
+ 
+- Peso medio: 78.41 kg.
+ 
+- IMC medio: 24.37.
+ 
+- Completitud del perfil: 50.12 %.
+ 
+- Perfiles públicos: 15.23 %.
+ 
+Es el grupo de mayor edad promedio. Hay un predominio masculino, pero no muy marcado y una menor completitud de los perfiles, ademas de una alta proporción de cuentas privadas (84.77 %). Este cluster representa a los adultos mayores que prefieren mantener un perfil más reservado en la red social.
+<!-- 
+## Cruce entre clusters no supervisados y clases supervisadas
+
+Para validar si el clustering descubrió estructuras ortogonales o redundantes con respecto a la clasificación de edad previamente construida, se genera una tabla de contingencia normalizada por filas:
+
+```{python}
+#| echo: false
+tabla_cruce = pd.crosstab(
+    df_analisis["cluster"],
+    df_analisis["age_group"],
+    normalize="index"
+) * 100
+
+plt.figure(figsize=(8, 4))
+sns.heatmap(
+    tabla_cruce,
+    annot=True,
+    fmt=".1f",
+    cmap="Blues",
+    cbar=True
+)
+plt.title("Distribución Porcentual de Grupos Etarios por Cluster (%)", fontsize=12)
+plt.xlabel("Grupo Etario Original")
+plt.ylabel("Cluster No Supervisado")
+plt.tight_layout()
+plt.show()
+```
+
+> **Hallazgo:**  
+> Mientras que los **Clusters 0 y 1** concentran casi exclusivamente a usuarios de `Adolescencia` y `Adultos jóvenes` ($> 80\,\%$ combinados), el **Cluster 2** absorbe la gran mayoría de los perfiles de `Adultos` y `Adultos de mayor edad` ($53,8\,\%$ y $22,4\,\%$ respectivamente). Esto demuestra que el agrupamiento no supervisado fue capaz de segregar naturalmente a los adultos maduros de la red social basándose únicamente en su biometría, su edad continua y su comportamiento de privacidad. -->
+
+## Visualización de los clusters en el espacio de PCA
+
+```{python}
+df_sub_vis["cluster"] = df_analisis.loc[df_sub_vis.index, "cluster"]
+
+centroides_pca = kmeans_final.cluster_centers_
+
+plt.figure(figsize=(10, 6))
+
+paleta_clusters = {0: "#2b5c8f", 1: "#d95f02", 2: "#7570b3"}
+nombres_arquetipos = {
+    0: "Cluster 0: Mujeres jóvenes sociables",
+    1: "Cluster 1: Hombres jóvenes expuestos (Público/IMC)",
+    2: "Cluster 2: Adultos reservados (Privado/IMC)"
+}
+
+for c in range(3):
+    sub_c = df_sub_vis[df_sub_vis["cluster"] == c]
+    plt.scatter(
+        sub_c["PC1"],
+        sub_c["PC2"],
+        c=paleta_clusters[c],
+        label=nombres_arquetipos[c],
+        alpha=0.35,
+        s=18
+    )
+
+# Dibujar centroides de K-Means
+plt.scatter(
+    centroides_pca[:, 0],
+    centroides_pca[:, 1],
+    c="black",
+    s=150,
+    marker="X",
+    edgecolor="white",
+    linewidth=1.5,
+    label="Centroides K-Means",
+    zorder=5
+)
+
+plt.title("Segmentación de Usuarios de Pokec en el Espacio PCA (PC1 vs PC2)", fontsize=13)
+plt.xlabel("PC1: Dimorfismo y Biometría (42.9 %)")
+plt.ylabel("PC2: Juventud y Completitud (17.7 %)")
+plt.legend(frameon=True, facecolor="white", loc="upper right")
+plt.tight_layout()
+plt.show()
+```
+
+

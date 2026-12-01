@@ -1,0 +1,1541 @@
+
+---
+title: "Análisis exploratorio de datos, preprocesamiento y aprendizaje no supervisado"
+subtitle: "Taller 1 — Introducción a la Ciencia de los Datos"
+author: Cristian Camilo Galeano Largo
+date: today
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    df-print: paged
+execute:
+  echo: true
+  warning: false
+  message: false
+jupyter: python3
+---
+
+# Introducción
+
+En este trabajo se realizará una exploración y análisis del conjunto de datos Pokec.
+
+El conjunto de datos Pokec contiene información de los perfiles de usuarios de una red social, así como un dataset con la representación de las relaciones entre ellos. La intencion de usar este dataset es que me permite analizar tanto las características individuales de los usuarios como las conexiones que existen entre ellos, lo cual me servirá como base para construir posteriormente un grafo de la red social Pokec.
+
+En esta primera etapa, el análisis se centrará en los perfiles anonimizados y sus atributos, entre los que se encuentran características demográficas, información de localización, datos personales y variables relacionadas con preguntas incluidas en la plataforma.
+
+El conjunto de datos fue obtenido del siguiente enlace: [Pokec Dataset - Stanford SNAP](https://snap.stanford.edu/data/soc-Pokec.html). Para el desarrollo de este trabajo se utilizará inicialmente el archivo soc-pokec-profiles.txt.gz, que contiene la información de los perfiles de los usuarios.
+
+## Objetivo general
+
+Aplicar técnicas de análisis exploratorio, preprocesamiento, reducción de dimensionalidad y aprendizaje no supervisado al conjunto de datos Pokec.
+
+## Objetivos específicos
+
+- Aplicar los conceptos de análisis exploratorio univariado y multivariado, considerando la tipología de las variables.
+- Aplicar estrategias de preprocesamiento enfocadas en la visualización de los datos, el análisis de descriptores estadísticos, la normalización de los datos, la búsqueda de relaciones entre atributos, el reconocimiento y tratamiento de valores atípicos y datos faltantes, así como la transformación de variables.
+- Aplicar los conceptos de reducción de dimensionalidad y aprendizaje no supervisado en el contexto del análisis de datos, con el fin de mejorar la toma de decisiones informadas a partir del reconocimiento de patrones.
+
+# Descripción del conjunto de datos
+
+Pokec es una red social y plataforma de chat de Eslovaquia que ha reunido a más de 1,6 millones de usuarios. Su popularidad y permanencia la convierten en una fuente de información para estudiar las características de los usuarios y las relaciones que se establecen dentro de una red social.
+
+El dataset completo se compone de los siguientes archivos:
+
+| File                          | Description                |
+|-------------------------------|----------------------------|
+| soc-pokec-relationships.txt.gz | User relationship data     |
+| soc-pokec-profiles.txt.gz      | User profile data          |
+| soc-pokec-readme.txt           | Description of files       |
+
+Para este taller se utilizará el archivo soc-pokec-profiles.txt.gz, que contiene información sobre los perfiles de los usuarios de Pokec. Cada registro corresponde a un perfil identificado mediante un identificador único(user_id), mientras que las demás columnas describen los siguiente atributos:
+
+## Atributos (*attributes*)
+
+| Categoría | Atributos |
+|---|---|
+| Identificación y metadatos del perfil | `user_id`, `public`, `completion_percentage` |
+| Ubicación geográfica | `region` |
+| Actividad y antigüedad en la plataforma | `last_login`, `registration` |
+| Demografía | `gender`, `AGE`, `marital_status`, `children`, `relation_to_children` |
+| Apariencia física | `body`, `body_type`, `my_eyesight`, `eye_color`, `hair_color`, `hair_type` |
+| Educación y ocupación | `completed_level_of_education`, `education`, `profession`, `I_am_working_in_field` |
+| Preferencias personales y estilo de vida | `favourite_color`, `pets`, `life_style`, `hobbies`, `hobbies_interests` |
+| Relaciones, afectividad y valores personales | `relationships`, `love_is_for_me`, `my_partner_should_be`, `relation_to_casual_sex`, `sign_in_zodiac` |
+| Hábitos y consumo | `relation_to_smoking`, `relation_to_alcohol`, `I_most_enjoy_good_food`, `I_like_specialties_from_kitchen` |
+| Cultura y entretenimiento | `I_like_movies`, `I_like_watching_movie`, `I_like_music`, `I_mostly_like_listening_to_music`, `I_like_books`, `art_culture`, `movies`, `music`, `fun`, `the_idea_of_good_evening` |
+| Viajes, deportes y actividades | `travelling`, `sport`, `my_active_sports`, `my_passive_sports`, `I_am_going_to_concerts` |
+| Intereses sociales, económicos y de actualidad | `politics`, `companies_brands`, `cars` |
+| Ciencia, tecnología y salud | `science_technologies`, `computers_internet`, `health` |
+| Preferencias de uso de la plataforma | `on_pokec_i_am_looking_for` |
+| Otros atributos | `more` |
+
+
+El conjunto de datos también incluye información sobre las relaciones entre los usuarios en un archivo independiente (soc-pokec-relationships.txt.gz). Esta información será útil para la construcción posterior de un grafo de la red social.
+
+
+# Inspección y evaluación de la calidad de los datos
+
+En esta sección se realiza una primera inspección del conjunto de datos Pokec con el propósito de verificar su estructura, identificar las variables disponibles, datos faltantes y detectar posibles problemas de calidad de datos. Para esto, se carga el archivo original de perfiles y se realizan comprobaciones sobre sus dimensiones, tipos de datos, valores faltantes y registros duplicados.
+
+## Verificación de la estructura del archivo original
+
+Se cargan las bibliotecas necesarias, numpy, pandas, matplotlib y seaborn, y se configuran las opciones de visualización para facilitar la inspección de los datos.
+
+```{python}
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+pd.set_option("display.max_columns", 100)
+pd.set_option("display.max_rows", 100)
+pd.set_option("display.float_format", lambda x: f"{x:,.3f}")
+```
+
+## Localización del proyecto y del archivo original
+
+El archivo utilizado en esta etapa es `soc-pokec-profiles.txt.gz`, que contiene los perfiles de los usuarios de la red social Pokec. El siguiente bloque busca el archivo desde el directorio de trabajo actual.
+
+```{python}
+rutas_candidatas = [
+    Path.cwd(),
+    Path.cwd().parent,
+]
+
+RUTA_RELATIVA = Path("data") / "raw" / "soc-pokec-profiles.txt.gz"
+
+BASE_PROYECTO = next(
+    (
+        ruta.resolve()
+        for ruta in rutas_candidatas
+        if (ruta / RUTA_RELATIVA).is_file()
+    ),
+    None
+)
+
+if BASE_PROYECTO is None:
+    raise FileNotFoundError(
+        "No se encontró data/raw/soc-pokec-profiles.txt.gz. "
+        "Verifique la ubicación del archivo y el directorio de trabajo."
+    )
+
+RUTA_PERFILES = BASE_PROYECTO / RUTA_RELATIVA
+
+```
+
+## Verificacion de la estructura
+En la inspección inicial se identificaron 60 campos separados por tabulaciones, pero en la documentacion se describen 59 variables. Para determinar porque aparecia una columna de más, se examinó el último campo del archivo mediante una lectura por bloques de 100.000 registros.
+
+La verificación se realizó todos los registros (1.632.803). Tal como se muestra a coninuacion: 
+
+```{python}
+campos = [f"campo_{i}" for i in range(60)]
+
+campo_extra_vacio = True
+filas_revisadas = 0
+
+for bloque in pd.read_csv(
+    RUTA_PERFILES,
+    compression="gzip",
+    sep="\t",
+    header=None,
+    names=campos,
+    dtype="string",
+    keep_default_na=False,
+    chunksize=100_000
+):
+    filas_revisadas += len(bloque)
+
+    if (bloque["campo_59"] != "").any():
+        campo_extra_vacio = False
+        break
+
+print("Filas revisadas:", filas_revisadas)
+print("¿El campo adicional está vacío?:", campo_extra_vacio)
+```
+El resultado mostró que el campo adicional estaba vacío en todos los perfiles. Por esta razón, se excluye de la carga en pandas y se conservan únicamente las 59 variables documentadas.
+
+## Carga de los datos
+
+El archivo se encuentra comprimido en formato GZIP y utiliza tabulaciones como separadores. Para realizar una inspección inicial, se emplea `pandas.read_csv()`, indicando que el archivo no contiene una fila de encabezados. Además, los datos se leen inicialmente como cadenas de texto para evitar conversiones automáticas, y posteriormente se iran convirtiendo según sea necesario.
+
+En el conjunto de datos original se utiliza `null` para representar los valores faltantes, por esto durante la lectura se convierte la cadena de caracteres `null` en un valor nulo de Pandas.
+
+Para empezar con el dataframe primero creamos el vector de nombres de atributos (según la documentación del conjunto de datos). Luego, se carga el archivo original y se comprueba la cantidad de registros, columnas y el uso aproximado de memoria.
+
+```{python}
+COLUMNAS = [
+    "user_id", "public", "completion_percentage", "gender", "region",
+    "last_login", "registration", "AGE", "body",
+    "I_am_working_in_field", "spoken_languages", "hobbies",
+    "I_most_enjoy_good_food", "pets", "body_type", "my_eyesight",
+    "eye_color", "hair_color", "hair_type",
+    "completed_level_of_education", "favourite_color",
+    "relation_to_smoking", "relation_to_alcohol", "sign_in_zodiac",
+    "on_pokec_i_am_looking_for", "love_is_for_me",
+    "relation_to_casual_sex", "my_partner_should_be",
+    "marital_status", "children", "relation_to_children",
+    "I_like_movies", "I_like_watching_movie", "I_like_music",
+    "I_mostly_like_listening_to_music", "the_idea_of_good_evening",
+    "I_like_specialties_from_kitchen", "fun",
+    "I_am_going_to_concerts", "my_active_sports",
+    "my_passive_sports", "profession", "I_like_books",
+    "life_style", "music", "cars", "politics", "relationships",
+    "art_culture", "hobbies_interests", "science_technologies",
+    "computers_internet", "education", "sport", "movies",
+    "travelling", "health", "companies_brands", "more"
+]
+
+print("Columnas documentadas:", len(COLUMNAS))
+```
+Luego cargo el dataset como un objeto de Pandas DataFrame, indicando que la primera columna corresponde al identificador único de cada usuario.
+```{python}
+df = pd.read_csv(
+    RUTA_PERFILES,
+    compression="gzip",
+    sep="\t",
+    header=None,
+    names=COLUMNAS,
+    usecols=range(len(COLUMNAS)),
+    index_col=0, # identificador único de usuario quedando con 58 columnas.
+    na_values=["null"],
+    keep_default_na=True,
+    dtype="string",
+    low_memory=False
+)
+
+print(f"Número de registros: {len(df):,}")
+print(f"Número de columnas: {len(df.columns):,}")
+print(
+    f"Uso aproximado de memoria: "
+    f"{df.memory_usage(deep=True).sum() / 1024**2:,.2f} MB"
+)
+```
+
+A continuación, se muestran algunos registros aleatorios.
+
+```{python}
+df.sample(n=15, random_state=42)
+```
+
+En la muestra se observan variables de distinta naturaleza, como valores numéricos, cadenas de texto y fechas. Debido a que los atributos corresponden a información suministrada por los usuarios de la plataforma, es importante tambien revisar tanto los valores faltantes como la consistencia de la información.
+
+## Inspección de la estructura y las variables
+
+Una vez cargados los datos, visualizamos la información de las columnas, el tipo de dato y la cantidad de valores no nulos.
+```{python}
+df.info(show_counts=True)
+```
+Podemos observar que todas las variables efectivamente estan en tipo `string`, lo cual es consistente con la carga inicial de los datos. Sin embargo, algunas variables representan valores numéricos o fechas, por lo que se realizará una conversión de tipo de dato para aquellas que representan valores numéricos. 
+
+```{python}
+# Variables que sabemos se deben representar como números
+columnas_numericas = [
+    "public",
+    "completion_percentage",
+    "gender",
+    "AGE"
+]
+
+for columna in columnas_numericas:
+    df[columna] = pd.to_numeric(df[columna], errors="coerce")
+
+
+#  variables de fecha tipo datetime
+columnas_fecha = [
+    "last_login",
+    "registration"
+]
+
+for columna in columnas_fecha:
+    df[columna] = pd.to_datetime(df[columna], errors="coerce")
+
+# Revisar valores nulos después de la conversión
+print("\nValores nulos en las variables convertidas:")
+display(df[columnas_numericas + columnas_fecha].isna().sum())
+```
+
+La variable `public` indica si el perfil es público (1) o privado (0). La variable `completion_percentage` representa el porcentaje de completitud del perfil, mientras que `gender` codifica el género del usuario (1 para masculino). La variable `AGE` indica la edad del usuario. `Last_login` es la fecha y hora del último inicio de sesión, mientras que `registration` es la fecha de registro del usuario en la plataforma.
+
+
+## Variables con mayor proporción de ausencias
+A continuacion se visualiza el top de 15 variables con mayor proporción de valores ausentes. 
+```{python}
+inventario = pd.DataFrame({
+    "columna": df.columns,
+    "tipo_dato": [
+        str(df[columna].dtype)
+        for columna in df.columns
+    ],
+    "valores_no_nulos": [
+        int(df[columna].notna().sum())
+        for columna in df.columns
+    ],
+    "valores_nulos": [
+        int(df[columna].isna().sum())
+        for columna in df.columns
+    ],
+    "porcentaje_nulos": [
+        float(df[columna].isna().mean() * 100)
+        for columna in df.columns
+    ],
+    "valores_unicos": [
+        int(df[columna].nunique(dropna=True))
+        for columna in df.columns
+    ]
+})
+
+top_nulos = (
+    inventario[inventario["valores_nulos"] > 0]
+    .sort_values("porcentaje_nulos", ascending=False)
+    .head(15)
+    .sort_values("porcentaje_nulos")
+)
+
+fig, ax = plt.subplots(figsize=(10, 7))
+
+ax.barh(
+    top_nulos["columna"],
+    top_nulos["porcentaje_nulos"]
+)
+
+ax.set_xlabel("Valores ausentes (%)")
+ax.set_ylabel("Variable")
+ax.set_title("Variables con mayor proporción de valores ausentes")
+ax.set_xlim(0, 100)
+ax.grid(axis="x", alpha=0.25)
+
+fig.tight_layout()
+plt.show()
+```
+De esta forma podemos ver que la mayor proporción de valores ausentes se encuentra en variables de intereses y preferencias, entre ellas companies_brands, politics, science_technologies y art_culture, los cuales son campos menos llenados por las personas en la red social.
+
+# Analisis Univariado 
+## AGE (Edad)
+De acuerdo con el archivo soc-pokec-readme.txt, el valor 0 en la variable `AGE` indica que la edad no fue establecida por el usuario. Por tanto, este valor no representa una edad real o un valor atipico.
+
+En primer lugar, se cuantifican los perfiles con edad no digitada, los que contienen una edad positiva y los que presentan un valor ausente desde la carga de los datos.
+
+Posteriormente, se construye un histograma utilizando únicamente las edades positivas registradas. De esta manera la distribución representa los valores de edad disponibles sin incluir los ceros que tienen un significado especial en el conjunto de datos.
+
+```{python}
+# Preparar los datos para el análisis de AGE
+edad = df["AGE"]
+
+cantidad_ceros = edad.eq(0).sum()
+cantidad_nulos = edad.isna().sum()
+cantidad_edades_validas = edad.gt(0).sum()
+
+resumen_edad = pd.Series({
+    "AGE = 0 (no digitada)": cantidad_ceros,
+    "AGE > 0 (edad registrada)": cantidad_edades_validas,
+    "Valores ausentes": cantidad_nulos
+})
+
+print("\nPorcentaje respecto al total de perfiles:")
+display(
+    (resumen_edad / len(df) * 100)
+    .round(2)
+    .to_frame("Porcentaje (%)")
+)
+
+```
+
+A continuacion de muestra el grafico de barras que representa la cantidad de perfiles con edad no registrada, edad registrada y valores ausentes.
+```{python}
+categorias_edad = [
+    "Edad no digitada (0)",
+    "Edad registrada (> 0)",
+    "Valor ausente"
+]
+
+cantidades_edad = [
+    cantidad_ceros,
+    cantidad_edades_validas,
+    cantidad_nulos
+]
+
+plt.figure(figsize=(9, 5))
+barras = plt.bar(categorias_edad, cantidades_edad)
+
+plt.title("Estado del atributo AGE en los perfiles de Pokec")
+plt.xlabel("Estado de la edad")
+plt.ylabel("Cantidad de perfiles")
+plt.xticks(rotation=10)
+plt.bar_label(barras, fmt="%.0f", padding=3)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+# Excluir AGE = 0 y los valores ausentes
+edades_validas = df.loc[df["AGE"].gt(0), "AGE"].dropna()
+
+# Intervalos de un año: [0, 1), [1, 2), ..., [113, 114)
+bins_edad = np.arange(0, 114, 1)
+
+plt.figure(figsize=(12, 6))
+
+plt.hist(
+    edades_validas,
+    bins=bins_edad,
+    edgecolor="white"
+)
+
+plt.title("Distribución de las edades observadas en Pokec")
+plt.xlabel("Edad (años)")
+plt.ylabel("Número de perfiles")
+plt.xticks(np.arange(0, 114, 5))
+plt.grid(axis="y", alpha=0.25)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+# Excluir AGE = 0 y los valores ausentes
+edades_validas = df.loc[df["AGE"].gt(0), "AGE"].dropna()
+
+# Frecuencia de cada edad, ordenada de mayor a menor
+frecuencias_edad = edades_validas.value_counts()
+
+print("Las 10 edades más frecuentes:")
+display(
+    frecuencias_edad
+    .head(10)
+    .rename_axis("Edad")
+    .to_frame("Número de usuarios")
+)
+
+# Edad mínima y máxima
+print("Edad mínima registrada:", edades_validas.min())
+print("Edad máxima registrada:", edades_validas.max())
+
+# Total de edades válidas
+print("Total de usuarios con edad registrada:", len(edades_validas))
+```
+Las edades más frecuentes son 21 años, con 66.349 usuarios, seguida de 19 años, con 65.072 usuarios, y 22 años, con 64.502 usuarios. La edad mínima registrada es de 1 año, mientras que la máxima es de 113 años.
+
+La edad mínima probablemente resulte ser mas un dato atipico. Por otra parte, aunque una edad de 113 años es posible, se trata de un valor extremo. En esta primera fase de exploracion se conservaran los valores.
+
+## Region
+Divsion de la variable region despues de la coma esto la divide en region y localidad 
+```{python}
+# Dividir la columna region en dos columnas nuevas
+partes = df["region"].astype("string").str.split(",", n=1, expand=True)
+
+df["region_administrativa"] = partes[0].str.strip()
+df["localidad"] = partes[1].str.strip()
+```
+## Gender (Género)
+
+La documentación identifica el valor gender = 1 como masculino, pero no habla al respecto del valor gender = 0. Se asume que gender = 0 corresponde a femenino a partir de los valores de estatura y peso en la variable `body`, que son consistentes con la distribución de género en la población. Por tanto, gender = 0 se interpreta como femenino y gender = 1 como masculino. Los valores ausentes se mantienen como nulos.
+
+Primero se extrae la informacion de la variable `body` para obtener la estatura y el peso de los usuarios.
+```{python}
+# Extraer estatura y peso desde la variable body
+df["height_cm"] = pd.to_numeric(
+    df["body"].astype("string").str.extract(
+        r"(\d+)\s*cm", expand=False
+    ),
+    errors="coerce"
+)
+
+df["weight_kg"] = pd.to_numeric(
+    df["body"].astype("string").str.extract(
+        r"(\d+)\s*kg", expand=False
+    ),
+    errors="coerce"
+)
+
+# Etiquetas de género para la visualización
+df["gender_label"] = df["gender"].map({
+    0: "Femenino (supuesto)",
+    1: "Masculino"
+})
+
+print("Estaturas disponibles:", df["height_cm"].notna().sum())
+print("Pesos disponibles:", df["weight_kg"].notna().sum())
+print("Registros con estatura y peso:", 
+      df[["height_cm", "weight_kg"]].notna().all(axis=1).sum())
+
+display(df[["gender", "body", "height_cm", "weight_kg"]].head(10))
+```
+
+```{python}
+# Seleccionar registros con género conocido y medida disponible
+colores = ["#3977B8", "#D97745"]
+generos = ["Femenino (supuesto)", "Masculino"]
+
+fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+
+for ax, variable, titulo, ylabel in [
+    (axes[0], "height_cm", "Distribución de la estatura", "Estatura (cm)"),
+    (axes[1], "weight_kg", "Distribución del peso", "Peso (kg)")
+]:
+    grupos = [
+        df.loc[
+            (df["gender_label"] == genero) & df[variable].notna(),
+            variable
+        ]
+        for genero in generos
+    ]
+
+    bp = ax.boxplot(
+        grupos,
+        tick_labels=generos,
+        patch_artist=True,
+        showfliers=False
+    )
+
+    for caja, color in zip(bp["boxes"], colores):
+        caja.set_facecolor(color)
+        caja.set_alpha(0.75)
+
+    ax.set_title(titulo)
+    ax.set_ylabel(ylabel)
+    ax.tick_params(axis="x", rotation=10)
+    ax.grid(axis="y", alpha=0.25)
+
+fig.suptitle("Estatura y peso según el género registrado")
+plt.tight_layout()
+plt.show()
+```
+
+En ambos graficos no se observan puntos fuera de los bigotes, por lo que no se observan valores atipicos. 
+
+Al comparar las distribuciones según el género, se observa que la categoría masculina presenta medianas más altas de estatura y peso, y una mayor dispersión en la variable peso. En cambio la categoría femenina muestra medianas más bajas y rangos intercuartílicos más estrechos. 
+
+Como interpretacion, los box plots confirman que la variable `gender` efectivamente discrimina entre dos grupos de usuarios con características físicas diferentes, lo que respalda la suposición de que gender = 0 corresponde a femenino y gender = 1 a masculino.
+
+## Análisis de `relation_to_smoking` (relación con el consumo de tabaco)
+
+La variable `relation_to_smoking` contiene respuestas textuales relacionadas con la postura de los usuarios frente al consumo de tabaco. El problema es que es un campo abierto y sus valores no corresponden a un conjunto de categorias predefinidas o siguen una escala ordinal. Por lo tanto , para poder analizarlo, es necesario transformar las respuestas textuales en categorías que permitan un análisis más estructurado.
+
+La transformación busca distinguir entre las respuestas que indican que una persona no fuma, aquellas que describen un consumo habitual u ocasional, las que hacen referencia a un consumo anterior y las respuestas ambiguas o difíciles de interpretar. 
+
+### Inspección de los valores originales
+
+En primer lugar, se revisan el tipo de dato, la cantidad de valores ausentes, el número de respuestas diferentes y los valores más frecuentes. 
+
+```{python}
+variable = "relation_to_smoking"
+
+print("Tipo de dato:", df[variable].dtype)
+print("Total de perfiles:", len(df))
+print("Valores ausentes:", df[variable].isna().sum())
+print("Categorías originales distintas:", df[variable].nunique(dropna=True))
+
+print("\nValores más frecuentes:")
+display(
+    df[variable]
+    .value_counts(dropna=False)
+    .head(20)
+    .rename_axis("valor_original")
+    .to_frame("cantidad")
+)
+```
+
+Además de las frecuencias, se inspeccionan ejemplos de respuestas para identificar diferencias de escritura y expresiones que requieran un tratamiento específico.
+
+```{python}
+display(
+    df.loc[df[variable].notna(), [variable]]
+    .sample(
+        n=min(15, df[variable].notna().sum()),
+        random_state=42
+    )
+)
+```
+
+En la inspección inicial se identificaron 139.401 respuestas diferentes y 786.859 valores ausentes. Entre las respuestas más frecuentes se encuentran `nefajcim`, `fajcim pravidelne`, `fajcim prilezitostne` y `uz nefajcim`. Estas expresiones permiten reconocer patrones iniciales para la clasificación, aunque tambien hay campos con respuestas compuestas o ambiguas que requieren un mayor tratamiento.
+
+### Normalización del texto
+
+Se hace un preposamiento de las respuestas, se eliminan los espacios al principio y al final y la conversión del texto a minúsculas. La variable original se conserva para mantener la trazabilidad del procesamiento.
+
+```{python}
+df["smoking_text"] = (
+    df["relation_to_smoking"]
+    .astype("string")
+    .str.strip()
+    .str.lower()
+)
+
+print(
+    "Valores distintos después de normalizar:",
+    df["smoking_text"].nunique(dropna=True)
+)
+
+display(
+    df["smoking_text"]
+    .value_counts(dropna=False)
+    .head(30)
+    .rename_axis("valor_normalizado")
+    .to_frame("cantidad")
+)
+```
+
+Después de normalizar, el número de respuestas distintas se reduce de 139.401 a 138.844. Es decir que 557 respuestas se consolidaron despues de la normalizacion. Aunque tambien hay que tener en cuenta que tenemos un problema de representaciones ambiguas. 
+
+### Clasificación de las respuestas
+
+Se crea una variable llamada `smoking_category`. Esta variable agrupa las respuestas originales en nueve categorías:
+
+- `no_fuma`: respuestas que indican que el usuario no fuma.
+- `habitual`: respuestas que indican consumo habitual.
+- `ocasional`: respuestas que indican consumo ocasional.
+- `exfumador`: respuestas que indican que el usuario ha dejado de fumar.
+- `consume_sin_frecuencia_especificada`: respuestas que indican consumo sin precisar su frecuencia.
+- `quiere_dejarlo`: respuestas que expresan la intención de abandonar el consumo.
+- `ambiguo_mixto`: respuestas que combinan expresiones potencialmente contradictorias o correspondientes a distintas categorías.
+- `otro_o_ambiguo`: respuestas presentes que no pueden asignarse con suficiente claridad a las categorías anteriores.
+- `desconocido`: respuestas ausentes o vacías.
+
+La clasificación se realiza mediante reglas aplicadas en el siguiente orden:
+Primero se identifican las respuestas mixtas y las expresiones específicas; después se consideran las respuestas que indican que no se fuma, el consumo ocasional o habitual y, finalmente, el consumo sin una frecuencia especificada.
+
+Se utiliza `smoking_text` para aplicar las reglas y se conserva `relation_to_smoking` sin modificar. Las respuestas que no coinciden con los patrones definidos permanecen en `otro_o_ambiguo`, mientras que los valores ausentes se identifican como `desconocido`.
+
+```{python}
+# Texto normalizado para la clasificación, realizado previamente.
+texto = df["smoking_text"].fillna("")
+
+# Identificar cuales son las respuestas ausentes o vacías.
+ausente = df["smoking_text"].isna() | texto.eq("")
+
+# Categoría inicial para las respuestas presentes no reconocidas.
+df["smoking_category"] = "otro_o_ambiguo"
+
+# Los datos ausentes se mantienen separados de las respuestas
+# presentes cuyo significado no se ha podido determinar.
+df.loc[ausente, "smoking_category"] = "desconocido"
+
+# Máscara de respuestas pendientes de clasificación.
+pendiente = ~ausente
+
+# 1. Respuestas que combinan negación y consumo,
+# o que indican simultáneamente consumo ocasional y habitual.
+# para mixto buscamos respuestas que contengan nefajcim y fajcim simultáneamente
+mixto = (
+    (
+        texto.str.contains(r"\bnefajcim\b", regex=True, na=False)
+        & texto.str.contains(r"\bfajcim\b", regex=True, na=False)
+    )
+    |
+    (
+        texto.str.contains(
+            r"\b(prilezitostne|obcasne|obcas|sem tam)\b",
+            regex=True,
+            na=False
+        )
+        & texto.str.contains(r"\bpravidelne\b", regex=True, na=False)
+    )
+)
+
+df.loc[pendiente & mixto, "smoking_category"] = "ambiguo_mixto"
+pendiente &= ~mixto
+
+# 2. Respuestas que expresan la intención de dejar de fumar.
+# Se buscan expresiones en eslovaco equivalentes a "quiero dejar de fumar",
+# "estoy intentando dejarlo" o "dejar de fumar".
+# Las respuestas coincidentes se clasifican como "quiere_dejarlo"
+# y se excluyen de las reglas de clasificación posteriores.
+quiere_dejarlo = texto.str.contains(
+    r"snazim sa prestat|chcem prestat|"
+    r"chcem skoncitfajcit|skoncit fajcit|prestat fajcit",
+    regex=True,
+    na=False
+)
+
+df.loc[pendiente & quiere_dejarlo, "smoking_category"] = "quiere_dejarlo"
+pendiente &= ~quiere_dejarlo
+
+# 3. Respuestas que indican que el usuario ya dejó de fumar.
+# Se buscan expresiones equivalentes a "ya no fumo" y "dejé de fumar",
+# incluyendo las formas masculina y femenina de esta última expresión.
+# Las respuestas coincidentes se clasifican como "exfumador" y se
+# excluyen de las reglas posteriores para evitar reclasificaciones.
+exfumador = texto.str.contains(
+    r"\buz nefajcim\b|prestal som fajcit|prestala som fajcit",
+    regex=True,
+    na=False
+)
+
+df.loc[pendiente & exfumador, "smoking_category"] = "exfumador"
+pendiente &= ~exfumador
+
+# 4. Respuestas que indican que no fuma.
+# Se utilizan expresiones explícitas para evitar coincidencias
+# accidentales con palabras relacionadas con el consumo.
+no_fuma = texto.str.contains(
+    r"\bnefajcim\b|\bnefajciar\b|\bnikdy\b|"
+    r"\bani nebudem\b",
+    regex=True,
+    na=False
+)
+
+df.loc[pendiente & no_fuma, "smoking_category"] = "no_fuma"
+pendiente &= ~no_fuma
+
+# 5. Respuestas que indican consumo ocasional.
+# Se buscan expresiones en eslovaco equivalentes a "ocasionalmente",
+# "a veces" o "de vez en cuando".
+# Las respuestas coincidentes se clasifican como "ocasional" y se
+# excluyen de las reglas posteriores para evitar reclasificaciones.
+ocasional = texto.str.contains(
+    r"\bprilezitostne\b|\bobcasne\b|\bobcas\b|\bsem tam\b",
+    regex=True,
+    na=False
+)
+
+df.loc[pendiente & ocasional, "smoking_category"] = "ocasional"
+pendiente &= ~ocasional
+
+# 6. Respuestas que indican consumo habitual.
+# Se busca la expresión "fajcim pravidelne", equivalente a
+# "fumo regularmente" en eslovaco.
+# Las respuestas coincidentes se clasifican como "habitual" y se
+# excluyen de las reglas posteriores para evitar reclasificaciones.
+habitual = texto.str.contains(
+    r"\bfajcim pravidelne\b",
+    regex=True,
+    na=False
+)
+
+df.loc[pendiente & habitual, "smoking_category"] = "habitual"
+pendiente &= ~habitual
+
+# 7. Respuestas que indican consumo sin especificar frecuencia.
+# Se busca la palabra completa "fajcim", equivalente a "fumo".
+# Se clasifican únicamente las respuestas que siguen pendientes,
+# ya que las reglas anteriores tienen prioridad para identificar
+# el consumo ocasional, habitual y otras situaciones específicas.
+consumo = texto.str.contains(
+    r"\bfajcim\b",
+    regex=True,
+    na=False
+)
+
+df.loc[
+    pendiente & consumo,
+    "smoking_category"
+] = "consume_sin_frecuencia_especificada"
+
+# Revisar las categorías generadas.
+print("Categorías creadas:")
+display(
+    df["smoking_category"]
+    .value_counts(dropna=False)
+    .rename_axis("categoria")
+    .to_frame("cantidad")
+)
+```
+
+Estas reglas son una clasificación inicial basada en patrones textuales ($bprilezitostne-bobcasne-bobcas-bsem$) y no una interpretación lingüística de todas las respuestas en eslovaco. Por tanto, pueden presentarse ambigüedades y se presentan ambiguedades, expresiones compuestas y construcciones cuyo significado depende del contexto.
+
+### Distribución de las categorías
+
+Una vez creada la variable `smoking_category`, se construye una tabla de frecuencias absolutas y relativas. Los porcentajes se calculan sobre el total de perfiles, incluidos aquellos con respuestas ausentes.
+
+```{python}
+tabla_tabaquismo = (
+    df["smoking_category"]
+    .value_counts(dropna=False)
+    .rename_axis("categoria")
+    .reset_index(name="cantidad")
+)
+
+tabla_tabaquismo["porcentaje_perfiles"] = (
+    tabla_tabaquismo["cantidad"] / len(df) * 100
+).round(3)
+
+display(tabla_tabaquismo)
+```
+
+Se representa su distribución mediante un gráfico de barras horizontales.
+
+```{python}
+tabla_grafico = tabla_tabaquismo.sort_values(
+    "porcentaje_perfiles",
+    ascending=True
+)
+
+plt.figure(figsize=(11, 6))
+
+plt.barh(
+    tabla_grafico["categoria"].astype(str),
+    tabla_grafico["porcentaje_perfiles"]
+)
+
+plt.title("Distribución de las categorías de relación con el tabaco")
+plt.xlabel("Porcentaje del total de perfiles (%)")
+plt.ylabel("Categoría")
+plt.grid(axis="x", alpha=0.25)
+plt.tight_layout()
+plt.show()
+```
+
+Para comprobar la coherencia de la transformación, también se inspeccionan algunos ejemplos de las respuestas originales asignadas a cada categoría.
+
+```{python}
+for categoria in df["smoking_category"].dropna().unique():
+    print(f"\nCategoría: {categoria}")
+
+    display(
+        df.loc[
+            df["smoking_category"].eq(categoria),
+            ["relation_to_smoking"]
+        ]
+        .drop_duplicates()
+        .head(10)
+    )
+```
+
+La inspección de las respuestas clasificadas permite observar que algunas reglas identifican adecuadamente expresiones relacionadas con el consumo de tabaco, mientras que otras respuestas no se ajustan a los patrones definidos. Esto se debe a lo mencionado anteriormente de la naturaleza abierta de la variable y tambien hay limitaciones claras al hacer una clasificación heurística basada en expresiones textuales.
+
+Por ejemplo, en la categoría `otro_o_ambiguo` aparecen respuestas que contienen información relacionada con el consumo, pero cuyo significado no puede determinarse con suficiente certeza mediante las reglas actuales. Es el caso del perfil con `user_id = 77`, cuya respuesta es *«uz asi nie...zatial urcite nie»*, y del perfil con `user_id = 83`, que responde *«noo bohuzial ano, ale raz s tym isto prestanem»*. Estos ejemplos muestran que una respuesta puede combinar negaciones, afirmaciones o referencias a una intención futura de dejar de fumar, lo que dificulta su asignación automática a una única categoría.
+
+Situaciones similares se presentan en las demás categorías, debido a que las expresiones utilizadas por los usuarios no siempre coinciden exactamente con los patrones establecidos.
+
+En la tabla de frecuencias, la categoría `desconocido` representa los perfiles que no proporcionaron una respuesta utilizable para esta variable, ya sea porque el valor está ausente o porque el campo está vacío. Y es la categoria donde mas datos cayeron, en total 786896 perfiles con categoria desconocida. 
+
+Para este dataset se tiene que construir un modelo de clasificacion más robusto.
+
+
+## Análisis de `relation_to_alcohol` (relación con el consumo de alcohol)
+
+La variable `relation_to_alcohol` contiene respuestas textuales abiertas relacionadas con el consumo de alcohol por parte de los usuarios de Pokec. Al igual que la variable anterior `relation_to_smoking`, es un campo abierto y no estructurado en eslovaco coloquial. Por tanto, para poder emplearlo en análisis exploratorios y modelos posteriores, es necesario transformar el texto libre en categorías.
+
+En esta variable se busca distinguir entre respuestas de abstinencia, consumo ocasional, consumo habitual, abandono del consumo (*exconsumo*), consumo de periodicidad indeterminada (*frecuencia ambigua*), expresiones contradictorias o irónicas (*ambiguo mixto*), respuestas presentes no interpretables (*otro o ambiguo*) y valores sin información (*desconocido*).
+
+### Inspección inicial
+
+Para darle el tratamiento a esta variable y facilitar el analisis, usé un agente de inteligencia artificial como apoyo en la exploración de los valores, la identificación de expresiones frecuentes y la propuesta de reglas de clasificación. Para esto se realiza una inspección inicial sobre los 1.632.803 perfiles para verificar la tipología de datos, el volumen de valores ausentes y las respuestas textuales más frecuentes y luego el mismo agente creaba las reglas de clasificación para la variable `relation_to_alcohol`.
+
+
+```{python}
+variable = "relation_to_alcohol"
+
+ausentes_originales = int(df[variable].isna().sum())
+cadenas_espacios = int((~df[variable].isna() & df[variable].astype("string").str.strip().eq("")).sum())
+total_desconocido_esperado = ausentes_originales + cadenas_espacios
+respuestas_con_texto = int((~df[variable].isna() & ~df[variable].astype("string").str.strip().eq("")).sum())
+
+print("Tipo de dato:", df[variable].dtype)
+print(f"Total de perfiles analizados: {len(df):,}")
+print(f"Valores nulos originales (isna): {ausentes_originales:,}")
+print(f"Cadenas no nulas compuestas solo de espacios: {cadenas_espacios:,}")
+print(f"Total perfiles sin respuesta válida (desconocido): {total_desconocido_esperado:,}")
+print(f"Perfiles con respuesta textual interpretable: {respuestas_con_texto:,}")
+print(f"Categorías textuales originales distintas: {df[variable].nunique(dropna=True):,}")
+
+# Detalle empírico de las 56 cadenas compuestas exclusivamente por espacios
+df_espacios = df[~df[variable].isna() & df[variable].astype("string").str.strip().eq("")]
+print("\nDesglose de las 56 cadenas compuestas únicamente por espacios en blanco:")
+display(
+    df_espacios[variable]
+    .value_counts()
+    .rename_axis("cadena_espacios")
+    .reset_index(name="cantidad")
+    .assign(
+        longitud_caracteres=lambda d: d["cadena_espacios"].str.len(),
+        representacion_python=lambda d: d["cadena_espacios"].apply(repr)
+    )[["representacion_python", "longitud_caracteres", "cantidad"]]
+)
+
+print("\nRespuestas originales más frecuentes:")
+display(
+    df[variable]
+    .value_counts(dropna=False)
+    .head(30)
+    .rename_axis("valor_original")
+    .to_frame("cantidad")
+)
+```
+
+Para examinar la complejidad textual del campo, se inspecciona una muestra aleatoria reproducible con semilla fija (`seed=42`) sobre las respuestas presentes no vacías.
+
+```{python}
+display(
+    df.loc[df[variable].notna() & ~df[variable].astype("string").str.strip().eq(""), [variable]]
+    .sample(
+        n=20,
+        random_state=42
+    )
+)
+```
+
+En la muestra se observan respuestas estándar (`pijem prilezitostne`, `abstinent`, `uz nepijem`), pero también expresiones elaboradas, modismos coloquiales y contradicciones como `abstinent, pijem prilezitostne` o justificaciones irónicas como `pijem prilezitostne a vzdy je prilezitost...`. Por tanto, el procesamiento exige una normalización cuidadosa y reglas jerárquicas bien delimitadas. (Escrita por agente de IA)
+
+### Normalización del texto
+
+Para facilitar la clasificación sin alterar la variable original, se crea la columna auxiliar `alcohol_text`. Esta etapa realiza:
+1. Eliminación de espacios en los extremos y colapso de secuencias de espacios repetidos o espacios Unicode (`\u3000`, `\xa0`).
+2. Conversión uniforme a minúsculas y sustitución de cadenas vacías por `pd.NA`.
+3. Estandarización léxica prudente de variantes ortográficas y errores tipográficos directos recurrentes en eslovaco que no modifican el significado semántico:
+   - `ne pijem` $\rightarrow$ `nepijem` (la separación con espacio de la negación verbal es común en lenguaje informal y provocaba falsos positivos al detectar `pijem`).
+   - `uz ne pijem` $\rightarrow$ `uz nepijem`.
+   - `nepiem` $\rightarrow$ `nepijem` (omisión frecuente de la "j").
+   - `prilezitosne` $\rightarrow$ `prilezitostne` (omisión de la "t").
+   - `piji prilezitostne` $\rightarrow$ `pijem prilezitostne` (variante dialectal/checa).
+   - `sem-tam` $\rightarrow$ `sem tam` (variante con guion).
+
+La variable original `relation_to_alcohol` se preserva inmutable en todo momento. (Escrita por agente de IA)
+
+```{python}
+# 1. Normalización cuidadosa de espacios y minúsculas sin alterar el significado
+df["alcohol_text"] = (
+    df["relation_to_alcohol"]
+    .astype("string")
+    .str.replace(r"[\s\u3000\xa0]+", " ", regex=True)
+    .str.strip()
+    .str.lower()
+    .replace("", pd.NA)
+)
+
+# 2. Estandarización de variantes ortográficas directas
+df["alcohol_text"] = (
+    df["alcohol_text"]
+    .str.replace(r"\bne\s+pijem\b", "nepijem", regex=True)
+    .str.replace(r"\buz\s+ne\s+pijem\b", "uz nepijem", regex=True)
+    .str.replace(r"\bnepiem\b", "nepijem", regex=True)
+    .str.replace(r"\bprilezitosne\b", "prilezitostne", regex=True)
+    .str.replace(r"\bpiji\s+prilezitostne\b", "pijem prilezitostne", regex=True)
+    .str.replace(r"\bsem-tam\b", "sem tam", regex=True)
+)
+
+print(
+    "Valores distintos después de normalizar:",
+    df["alcohol_text"].nunique(dropna=True)
+)
+
+display(
+    df["alcohol_text"]
+    .value_counts(dropna=False)
+    .head(30)
+    .rename_axis("valor_normalizado")
+    .to_frame("cantidad")
+)
+```
+
+### Clasificación jerárquica de las respuestas
+
+Se crea la variable categórica derivada `alcohol_category` con ocho categorías mutuamente excluyentes:
+
+- `no_consume`: respuestas con declaraciones inequívocas de abstinencia o ausencia de consumo (`abstinent`, `abstinentka`, `abstinujem`, `nepijem`, `nikdy nepijem`, `vobec nepijem`, `nie`, `nikdy`, `ani kvapku`), tolerando signos de puntuación, emoticones de cierre o refuerzos negativos (`nepijem a ani ma to nelaka`). No se asigna por meras expresiones de aversión o desagrado subjetivo (`fuj`, `neznasam`), las cuales se conservan en `otro_o_ambiguo` para evitar falsos positivos de abstinencia.
+- `ocasional`: respuestas que indican consumo circunstancial, esporádico o moderado (`prilezitostne`, `obcas`, `sem tam`, `raz za cas`, `zriedka`, `malokedy`, `sviatocne`, `vynimocne`).
+- `habitual`: respuestas que indican consumo frecuente, regular o crónico (`pravidelne`, `kazdy den`, `denne`, `furt`, `stale`, `alkoholik`).
+- `exconsumo`: respuestas de personas que dejaron de consumir alcohol y no describen consumo actual activo (`uz nepijem`, `prestal som pit`).
+- `frecuencia_ambigua`: respuestas que confirman consumo pero sin periodicidad clara o con dependencia situacional (`ako kedy`, `podla nalady`, `niekedy`, `pijem`).
+- `ambiguo_mixto`: respuestas con contradicciones directas entre categorías de alcohol (abstinencia + consumo activo, conflictos entre ocasional y habitual como `prilezitostne, cize kazdy den`, o exconsumo con consumo residual como `uz nepijem, iba prilezitostne`).
+- `otro_o_ambiguo`: respuestas presentes no clasificables con suficiente certidumbre (emoticones solos `:d`, `:)`, puntuación `...`, `?`, valoraciones actitudinales `pozitivny`, expresiones de desagrado sin confirmación de conducta `fuj :)`, rechazos a la abstinencia sin frecuencia de consumo `abstinent, ne prichadza do uvahy!`, o menciones exclusivas a bebidas no alcohólicas como café, agua o zumos `pijem pravidelne (kavu)`, `pijem pravidelne vodu`).
+- `desconocido`: perfiles con valores ausentes (`null`) o cadenas de solo espacios (805.193 perfiles).
+
+La clasificación sigue un orden estricto de precedencia: **primero se aíslan las contradicciones entre categorías alcohólicas**, luego se separan las respuestas referidas exclusivamente a bebidas no alcohólicas hacia `otro_o_ambiguo`, y posteriormente se clasifican el exconsumo, la abstinencia inequívoca, el consumo ocasional, el habitual y la frecuencia ambigua.
+
+```{python}
+# Utilizar el texto normalizado para la clasificación.
+texto = df["alcohol_text"].fillna("")
+
+# Identificar las respuestas ausentes o vacías (805.193 perfiles).
+ausente = df["relation_to_alcohol"].isna() | df["alcohol_text"].isna()
+
+# Inicializar la categoría de las respuestas presentes como otro_o_ambiguo.
+df["alcohol_category"] = "otro_o_ambiguo"
+
+# Asignar desconocido a valores ausentes o vacíos.
+df.loc[ausente, "alcohol_category"] = "desconocido"
+
+# Máscara de perfiles con texto pendiente de clasificar.
+pendiente = ~ausente
+
+# -------------------------------------------------------------------------
+# Patrones léxicos compilados con boundaries
+# -------------------------------------------------------------------------
+# Bebidas no alcohólicas y régimen de hidratación
+pat_no_alcohol = (
+    r"\b(?:vodu|voda|vody|cistu\s+vodu|mineralku|mineralka|kavu|kava|kavy|"
+    r"caj|dzus|dzusik|kofolu|kofola|nealko|h2o|pitny\s+rezim|pitneho\s+rezimu)\b"
+)
+# Bebidas alcohólicas explícitas
+pat_alcohol_explicito = (
+    r"\b(?:alkohol|alkoholu|pivo|piva|pivko|vino|vina|vinko|vodka|vodku|borovicka|borovicku|"
+    r"slivovica|slivovicu|fernet|chlast|tvrde)\b"
+)
+
+# Consumo habitual
+pat_habitual = (
+    r"\b(?:pijem\s+pravidelne|pravidelne\s+pijem|pijem\s+casto|casto\s+pijem|kazdy\s+den|denne|"
+    r"dennodenne|denodenne|furt|stale|nonstop|non\s+stop|vkuse|v\s+kuse|alkoholik|notorik|pijan)\b"
+    r"|(?<!nie\s)\bcasto\b"
+)
+
+# Consumo ocasional (incluye la locución estándar eslovaca 'raz za cas')
+pat_ocasional = (
+    r"\b(?:pijem\s+prilezitostne|prilezitostne|prilezitostny|i\s+drink\s+occasionally|"
+    r"obcasne|obcas|sem\s+tam|raz\s+za\s+cas|zriedka|zriedkakedy|malokedy|sviatocne|vynimocne|"
+    r"iba\s+na\s+oslavach|len\s+na\s+oslavach|na\s+oslavach|s\s+mierou|len\s+s\s+mierou)\b"
+)
+
+# Exconsumo
+pat_exconsumo = (
+    r"\b(?:uz\s+nepijem|prestal\s+som\s+pit|prestala\s+som\s+pit|prestal\s+som|prestala\s+som|"
+    r"uz\s+nepiem|uz\s+nepiju)\b"
+)
+
+# Abstinencia inequívoca
+pat_abstinencia_inequivoca = (
+    r"\b(?:abstinent|abstinentka|abstinujem|nepijem|nepiju|nikdy\s+nepijem|vobec\s+nepijem|nepijem\s+vobec)\b"
+)
+
+# Rechazo de la condición de abstinencia (ej. 'abstinent, ne prichadza do uvahy!')
+pat_rechazo_abstinencia = (
+    r"\b(?:neprichadza\s+do\s+uvahy|ne\s+prichadza\s+do\s+uvahy|nepripada\s+do\s+uvahy|"
+    r"ani\s+nahodou|ani\s+za\s+svet)\b"
+)
+
+# Verbos de consumo afirmativo
+pat_consumo_verbo = r"\b(?:pijem|piji|dam\s+si|vypijem|chlastam|bumbam|opijem|scapem)\b"
+
+# Frecuencia indeterminada o situacional
+pat_frec_ambigua = r"\b(?:ako\s+kedy|podla\s+nalady|podla\s+chuti|niekedy|kedy\s+ako|rozne)\b"
+
+# Ironía de ocasión
+pat_ironia_prilezitost = r"\bprilezitost\s+(?:sa\s+)?(?:vzdy|stale|kazdy\s+den)\b"
+
+# Conectores de excepción o contradicción
+pat_excepcion_o_fuerza = r"\b(?:ale|ked|iba|len|prinutia|nutia|musim|okrem|az\s+na)\b"
+
+# Detección booleana de componentes léxicos
+has_noalko = texto.str.contains(pat_no_alcohol, regex=True, na=False)
+has_alko_exp = texto.str.contains(pat_alcohol_explicito, regex=True, na=False)
+has_hab = texto.str.contains(pat_habitual, regex=True, na=False)
+has_oc = texto.str.contains(pat_ocasional, regex=True, na=False)
+has_ex = texto.str.contains(pat_exconsumo, regex=True, na=False)
+has_abs_inequivoca = texto.str.contains(pat_abstinencia_inequivoca, regex=True, na=False)
+has_rechazo_abs = texto.str.contains(pat_rechazo_abstinencia, regex=True, na=False)
+has_consumo = texto.str.contains(pat_consumo_verbo, regex=True, na=False)
+has_ironia = texto.str.contains(pat_ironia_prilezitost, regex=True, na=False)
+has_exc = texto.str.contains(pat_excepcion_o_fuerza, regex=True, na=False)
+has_frec_amb = texto.str.contains(pat_frec_ambigua, regex=True, na=False)
+
+# -------------------------------------------------------------------------
+# 1. AMBIGUO MIXTO: contradicciones explícitas entre categorías alcohólicas
+# -------------------------------------------------------------------------
+cond_abs_consumo = has_abs_inequivoca & (has_consumo | has_oc | has_hab | has_exc) & ~has_rechazo_abs
+cond_oc_hab = has_oc & has_hab
+cond_ironia = has_oc & has_ironia
+cond_ex_consumo = has_ex & (has_consumo | has_oc | has_hab | has_exc | texto.str.contains(r"\b(pravidelne|casto)\b", regex=True, na=False))
+
+mixto = cond_abs_consumo | cond_oc_hab | cond_ironia | cond_ex_consumo
+df.loc[pendiente & mixto, "alcohol_category"] = "ambiguo_mixto"
+pendiente &= ~mixto
+
+# -------------------------------------------------------------------------
+# 2. BEBIDAS NO ALCOHÓLICAS -> OTRO_O_AMBIGUO
+# Si la respuesta menciona agua, café, zumos o té sin mencionar alcohol,
+# se clasifica metodológicamente como otro_o_ambiguo (no describe hábito alcohólico).
+# -------------------------------------------------------------------------
+es_no_alcoholico = has_noalko & ~has_alko_exp
+pendiente &= ~es_no_alcoholico
+
+# -------------------------------------------------------------------------
+# 3. EXCONSUMO: personas que dejaron el alcohol sin consumo activo remanente
+# -------------------------------------------------------------------------
+df.loc[pendiente & has_ex, "alcohol_category"] = "exconsumo"
+pendiente &= ~has_ex
+
+# -------------------------------------------------------------------------
+# 4. NO CONSUME: abstinencia explícita inequívoca
+# -------------------------------------------------------------------------
+pat_no_consume_directo = (
+    r"^(?:ja\s+)?(?:abstinent|abstinentka|abstinujem|nepijem|nepiju|"
+    r"nikdy\s+nepijem|vobec\s+nepijem|nepijem\s+vobec|nepijem\s+alkohol|"
+    r"nie|nikdy|ziadny|ziaden|ziadny\s+alkohol|ziaden\s+alkohol|ani\s+kvapku|"
+    r"odporca\s+alkoholu)\b"
+)
+pat_reforzador_negativo = r"\b(?:nelaka|nelaka\s+ma|nechcem|nebudem|ani\s+kvapku)\b"
+
+es_no_consume = (
+    (has_abs_inequivoca | texto.str.match(pat_no_consume_directo, na=False))
+    & ~has_rechazo_abs
+    & (
+        texto.str.match(
+            r"^[\s,.\-!?:;)d=]*(?:(?:ja\s+)?(?:abstinent|abstinentka|abstinujem|nepijem|nepiju|nikdy|"
+            r"vobec|ziadny|ziaden|ani\s+kvapku|odporca|alkohol|alkoholu|nie)\b[\s,.\-!?:;)d=]*)+$",
+            na=False
+        )
+        | (has_abs_inequivoca & texto.str.contains(pat_reforzador_negativo, regex=True, na=False))
+        | (texto.str.contains(r"\babstinujem\b", regex=True, na=False) & ~has_consumo & ~has_exc)
+    )
+)
+df.loc[pendiente & es_no_consume, "alcohol_category"] = "no_consume"
+pendiente &= ~es_no_consume
+
+# -------------------------------------------------------------------------
+# 5. OCASIONAL: consumo esporádico o circunstancial
+# -------------------------------------------------------------------------
+df.loc[pendiente & has_oc, "alcohol_category"] = "ocasional"
+pendiente &= ~has_oc
+
+# -------------------------------------------------------------------------
+# 6. HABITUAL: consumo frecuente o intensivo
+# -------------------------------------------------------------------------
+df.loc[pendiente & has_hab, "alcohol_category"] = "habitual"
+pendiente &= ~has_hab
+
+# -------------------------------------------------------------------------
+# 7. FRECUENCIA AMBIGUA: consumo reconocido pero de frecuencia indeterminada o situacional
+# -------------------------------------------------------------------------
+frecuencia_ambigua = (
+    has_frec_amb
+    | texto.str.match(
+        r"^\s*(?:pijem|piji|alkohol|pijem\s+alkohol|dam\s+si|vypijem)\s*[\.\!\?\,\:\)\(\-\=d]*\s*$",
+        na=False
+    )
+)
+df.loc[pendiente & frecuencia_ambigua, "alcohol_category"] = "frecuencia_ambigua"
+pendiente &= ~frecuencia_ambigua
+
+# El resto de las respuestas presentes permanecen como 'otro_o_ambiguo'.
+# Las respuestas ausentes se mantienen como 'desconocido'.
+
+# Comprobaciones de consistencia
+assert df["alcohol_category"].isna().sum() == 0, "Existen valores nulos en alcohol_category"
+assert len(df["alcohol_category"].dropna()) == len(df), "La suma no coincide con el total de perfiles"
+
+print("¿Se creó alcohol_category?:", "alcohol_category" in df.columns)
+print("Valores nulos en alcohol_category:", df["alcohol_category"].isna().sum())
+print("Total de perfiles clasificados:", len(df["alcohol_category"]))
+```
+
+### Distribución de las categorías
+
+Se calcula la tabla de frecuencias absolutas y porcentajes. Se reportan dos métricas porcentuales para evitar confusiones analíticas:
+1. **Porcentaje sobre el total de perfiles ($N = 1.632.803$):** evalúa la cobertura global en la base de datos completa.
+2. **Porcentaje sobre perfiles con respuesta válida ($N = 827.610$):** describe la distribución condicional entre los usuarios que efectivamente respondieron la pregunta en su perfil.
+
+```{python}
+total_perfiles = len(df)
+total_validos = int((df["alcohol_category"] != "desconocido").sum())
+
+tabla_alcohol = (
+    df["alcohol_category"]
+    .value_counts(dropna=False)
+    .rename_axis("categoria")
+    .reset_index(name="cantidad")
+)
+
+tabla_alcohol["porcentaje_total"] = (
+    tabla_alcohol["cantidad"] / total_perfiles * 100
+).round(3)
+
+tabla_alcohol["porcentaje_validos"] = tabla_alcohol.apply(
+    lambda r: np.nan if r["categoria"] == "desconocido" else round(r["cantidad"] / total_validos * 100, 3),
+    axis=1
+)
+
+display(tabla_alcohol)
+```
+
+Para visualizar la distribución, se construye un gráfico de barras horizontales anotando los porcentajes correspondientes sobre el total de perfiles.
+
+```{python}
+tabla_alcohol_grafico = tabla_alcohol.sort_values(
+    "porcentaje_total",
+    ascending=True
+)
+
+plt.figure(figsize=(11, 6))
+
+barras = plt.barh(
+    tabla_alcohol_grafico["categoria"].astype(str),
+    tabla_alcohol_grafico["porcentaje_total"],
+    color="#2b5c8f"
+)
+
+# Agregar etiquetas de porcentaje en cada barra
+for barra in barras:
+    ancho = barra.get_width()
+    plt.text(
+        ancho + 0.5,
+        barra.get_y() + barra.get_height() / 2,
+        f"{ancho:.2f}%",
+        va="center",
+        ha="left",
+        fontsize=9
+    )
+
+plt.title("Distribución de las categorías de relación con el alcohol (Pokec SNAP)")
+plt.xlabel("Porcentaje del total de perfiles (%)")
+plt.ylabel("Categoría")
+plt.xlim(0, max(tabla_alcohol_grafico["porcentaje_total"]) + 7)
+plt.grid(axis="x", linestyle="--", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+### Inspección de ejemplos reproducibles por categoría
+
+Finalmente, se presentan ejemplos representativos obtenidos de forma reproducible (`seed=42`) para comprobar la consistencia semántica de cada categoría asignada.
+
+```{python}
+for categoria in [
+    "desconocido", "ocasional", "no_consume", "otro_o_ambiguo",
+    "ambiguo_mixto", "exconsumo", "habitual", "frecuencia_ambigua"
+]:
+    print(f"\nCategoría: {categoria}")
+
+    sub = df.loc[df["alcohol_category"].eq(categoria), ["relation_to_alcohol"]].drop_duplicates()
+    muestra = sub.sample(n=min(10, len(sub)), random_state=42).copy()
+    muestra["texto_abreviado"] = muestra["relation_to_alcohol"].apply(
+        lambda x: "<VALOR AUSENTE>" if pd.isna(x) else (x[:75] + "..." if len(x) > 75 else x)
+    )
+    display(muestra[["texto_abreviado"]])
+```
+
+### Conclusiones y consideraciones metodológicas (Agente de IA)
+
+1. **Distribución entre perfiles con respuesta válida ($N = 827.610$):**
+   - El **consumo ocasional** constituye la modalidad predominante, abarcando el **$54,78\,\%$** de los perfiles válidos ($27,77\,\%$ del total).
+   - La **abstinencia declarada** representa el **$22,94\,\%$** de los perfiles válidos ($11,63\,\%$ del total).
+   - Las respuestas **ambiguas o no clasificables** (`otro_o_ambiguo`) concentran el **$12,94\,\%$** de los perfiles con respuesta ($6,56\,\%$ del total).
+   - Las respuestas **contradictorias o mixtas** (`ambiguo_mixto`) reúnen el **$3,09\,\%$** ($1,57\,\%$ del total).
+   - El **abandono del consumo** (`exconsumo`) alcanza el **$2,97\,\%$** ($1,51\,\%$ del total).
+   - El **consumo habitual o frecuente** corresponde al **$2,71\,\%$** ($1,37\,\%$ del total).
+   - El consumo con **frecuencia indeterminada** (`frecuencia_ambigua`) agrupa el **$0,57\,\%$** ($0,29\,\%$ del total).
+2. **Control metodológico de falsos positivos y sesgos lingüísticos:**
+   - Se evitó clasificar como `no_consume` expresiones de mero desagrado o actitud (`fuj`, `neznasam`), exigiéndose una declaración explícita de abstinencia (`nepijem`, `abstinent`, `nie`).
+   - Se reconoció la locución adverbial estándar eslovaca `raz za cas` ("de vez en cuando") para clasificar adecuadamente expresiones coloquiales como `tak raz za cas sa scapem` dentro de `ocasional`.
+   - Las menciones exclusivas a bebidas no alcohólicas (`pijem pravidelne (kavu)`, `pijem pravidelne vodu`, `dodrziavam pitny rezim`) fueron reubicadas consistentemente en `otro_o_ambiguo`, evitando la sobreestimación de bebedores habituales de alcohol.
+3. **Advertencia sobre representatividad poblacional:** Casi la mitad de los perfiles del conjunto de datos Pokec ($49,31\,\%$) carece de información en esta variable. En consecuencia, la distribución obtenida refleja exclusivamente el comportamiento declarativo de los usuarios que completaron voluntariamente este campo abierto (sesgo de autoselección) y **no debe interpretarse como una estimación epidemiológica representativa de la población total de la red social**.
+
+### Conclusiones (Yo)
+
+Al revisar las tablas de clasificación y algunos ejemplos de las respuestas originales, se observa que, aunque las reglas permiten clasificar una parte importante de los textos, todavía existen expresiones cuyo significado resulta difícil de determinar mediante patrones textuales. Por ejemplo, el perfil con `user_id = 852955` contiene la respuesta *«uz nepijem! :D toto som sa intraku...»*, que fue clasificada en la categoría `exconsumo` debido a la presencia de la expresión `uz nepijem` («ya no bebo»). Sin embargo, al considerar la respuesta completa, no hay mucha certeza sobre si esta clasificación representa adecuadamente el significado que el usuario quiso transmitir. Considero que es mas un tono sarcastico.
+
+```{python}
+display(
+    df.loc[
+        "852955",
+        ["relation_to_alcohol", "alcohol_text", "alcohol_category"]
+    ]
+)
+```
+
+Las reglas se basan en expresiones específicas y estas no pueden interpretar el contexto, o los posibles dobles sentidos de una respuesta. Aunque las reglas desarrolladas para `relation_to_alcohol` incorporan más patrones y distinciones que las utilizadas para `relation_to_smoking`, esto no garantiza que necesariamente todas las respuestas se clasifiquen correctamente.
+
+Por lo tanto, los resultados son una aproximación estructurada a la información textual disponible. Para mejorar la clasificación sería necesario realizar una revisión más profunda de los casos ambiguos y considerar otros métodos de análisis que tengan en cuenta el contexto. Sin embargo, para este trabajo conservare la clasificación obtenida teniendo en cuenta las claras limitaciones. 
+
+# Definición de los grupos etarios para la variable AGE
+
+Para esta parte se establecen cuatro categorías: adolescencia (12–17 años), adultos jóvenes (18–24 años), adultos (25–39 años) y adultos de mayor edad (40–59 años).
+
+```{python}
+age = pd.to_numeric(df["AGE"], errors="coerce")
+# Crear una variable objetivo sin modificar df["AGE"]
+age_group = pd.Series(
+    pd.NA,
+    index=df.index,
+    dtype="string",
+    name="age_group"
+)
+
+# Definir los intervalos de edad
+age_group.loc[age.between(12, 17)] = "Adolescencia"
+age_group.loc[age.between(18, 24)] = "Adultos jóvenes"
+age_group.loc[age.between(25, 39)] = "Adultos"
+age_group.loc[age.between(40, 59)] = "Adultos de mayor edad"
+
+# Incorporar la variable derivada al DataFrame
+df["age_group"] = age_group
+
+# Orden lógico de las categorías
+orden_grupos = [
+    "Adolescencia",
+    "Adultos jóvenes",
+    "Adultos",
+    "Adultos de mayor edad"
+]
+
+df["age_group"] = pd.Categorical(
+    df["age_group"],
+    categories=orden_grupos,
+    ordered=True
+)
+```
+
+## Frecuencias y porcentajes por grupo
+
+La siguiente tabla muestra la cantidad de perfiles en cada grupo, su proporción respecto al conjunto completo y su proporción respecto a los registros que sí quedaron clasificados en uno de los cuatro grupos.
+
+```{python}
+# Frecuencias de los cuatro grupos, incluidos los grupos sin registros
+frecuencias = (
+    df["age_group"]
+    .value_counts(sort=False)
+    .reindex(orden_grupos, fill_value=0)
+)
+
+total_perfiles = len(df)
+total_clasificados = int(frecuencias.sum())
+
+tabla_edades = pd.DataFrame({
+    "Grupo etario": orden_grupos,
+    "Edad mínima": [12, 18, 25, 40],
+    "Edad máxima": [17, 24, 39, 59],
+    "Frecuencia": frecuencias.to_numpy()
+})
+
+tabla_edades["Porcentaje del total (%)"] = (
+    tabla_edades["Frecuencia"] / total_perfiles * 100
+)
+
+tabla_edades["Porcentaje de clasificados (%)"] = (
+    tabla_edades["Frecuencia"] / total_clasificados * 100
+    if total_clasificados > 0
+    else 0.0
+)
+
+tabla_edades.round(2)
+```
+
+El porcentaje del total considera todos los perfiles de Pokec, mientras que el porcentaje de clasificados utiliza únicamente los perfiles asignados a alguno de los cuatro grupos. Esta distinción permite interpretar correctamente la distribución de las clases que se utilizarán en el entrenamiento.
+
+A continuación, se presenta un resumen de la cantidad de perfiles que quedaron clasificados y los que no pudieron asignarse a ningún grupo etario.
+
+```{python}
+# Identificar los registros que pueden participar inicialmente
+mascara_clasificados = df["age_group"].notna()
+
+resumen_clasificacion = pd.DataFrame({
+    "Estado": [
+        "Perfiles asignados a un grupo etario",
+        "Perfiles excluidos de los cuatro grupos"
+    ],
+    "Cantidad": [
+        int(mascara_clasificados.sum()),
+        int((~mascara_clasificados).sum())
+    ]
+})
+
+resumen_clasificacion["Porcentaje (%)"] = (
+    resumen_clasificacion["Cantidad"] / len(df) * 100
+)
+
+resumen_clasificacion.round(2)
+```
+
+Se realizo la clasificación de cuatro grupos etarios entre los 12 y los 59 años. Con estos intervalos se obtuvieron 1.095.372 perfiles clasificados, equivalentes al 67,09 % del conjunto de datos. Los 537.431 registros restantes quedaron fuera de las categorías establecidas y se conservaron en el conjunto original.
+
+El grupo de adultos jóvenes, correspondiente a edades entre 18 y 24 años, presentó la mayor frecuencia, con 425.790 perfiles (38,87 % de los registros clasificados). Le siguió el grupo de adultos de 25 a 39 años, con 383.211 perfiles (34,98 %). La categoría de adolescencia reunió 210.398 perfiles (19,21 %), mientras que el grupo de 40 a 59 años presentó la menor frecuencia, con 75.973 perfiles (6,94 %).
+
+Esta distribución tambien nos muestra diferencias en el tamaño de las clases, especialmente entre el grupo de adultos jóvenes y el de adultos de mayor edad. Lo cual tambien tiene sentido por ser una red social, donde los usuarios más jóvenes tienden a ser más. 
+
+# Embeding de las variables relation_to_smoking y relation_to_alcohol
+
+En esta parte se explora la representación numérica de las variables `relation_to_smoking` y `relation_to_alcohol` mediante embeddings de texto preentrenados, estas son las mismas variables que se trataron en la seccion anterior. 
+
+Se utilizará un modelo multilingüe preentrenado de *Sentence Transformers*, que permite representar textos mediante vectores numéricos que capturan información semántica. Se trabajará con cada variable de manera independiente, conservando tanto los valores originales como las categorías obtenidas previamente mediante reglas.
+
+Se utilizará el modelo `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, que genera embeddings de 384 dimensiones y admite múltiples idiomas, incluido el eslovaco, idioma presente en los datos de Pokec.
+
+## Preparación del entorno
+
+Se importan las bibliotecas necesarias para cargar el modelo, procesar los textos y almacenar las representaciones generadas. Los resultados se guardarán en un directorio independiente para no modificar directamente el conjunto de datos original.
+
+```{python}
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import torch
+from sentence_transformers import SentenceTransformer
+
+# Directorio para almacenar los embeddings
+directorio_embeddings = Path("embeddings_pokec")
+directorio_embeddings.mkdir(parents=True, exist_ok=True)
+
+# Selección del dispositivo de ejecución
+dispositivo = "cuda" if torch.cuda.is_available() else "cpu"
+
+print("Dispositivo de ejecución:", dispositivo)
+```
+
+## Generación de embeddings para `relation_to_smoking`
+
+Antes de generar los vectores, se normalizan los espacios en blanco para reducir diferencias superficiales entre textos equivalentes. Los valores faltantes se conservan como tales y se excluyen del proceso de generación de embeddings.
+
+```{python}
+# Normalizar los textos sin modificar la columna original
+texto_smoking = (
+    df["relation_to_smoking"]
+    .astype("string")
+    .str.strip()
+    .str.replace(r"\s+", " ", regex=True)
+)
+
+# Obtener los textos únicos no nulos
+textos_smoking = texto_smoking.dropna().unique().tolist()
+
+print("Registros:", len(texto_smoking))
+print("Valores faltantes:", texto_smoking.isna().sum())
+print("Textos únicos no nulos:", len(textos_smoking))
+```
+
+Se carga el modelo multilingüe y se generan los embeddings por lotes. La opción `normalize_embeddings=True` normaliza los vectores para que tengan norma unitaria, lo que puede resultar útil en comparaciones basadas en similitud coseno.
+
+```{python}
+# Cargar el modelo preentrenado
+modelo_embeddings = SentenceTransformer(
+    "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    device=dispositivo
+)
+
+# Generar los embeddings
+embeddings_smoking = modelo_embeddings.encode(
+    textos_smoking,
+    batch_size=32,
+    normalize_embeddings=True,
+    show_progress_bar=True,
+    convert_to_numpy=True
+)
+
+print("Dimensiones de la matriz:", embeddings_smoking.shape)
+print("Tipo de dato:", embeddings_smoking.dtype)
+```
+
+La matriz resultante contiene una fila por cada texto único procesado y 384 columnas correspondientes a las dimensiones del embedding.
+
+Se guardan tanto la matriz numérica como la tabla que relaciona cada texto con la posición de su vector.
+
+```{python}
+# Guardar la matriz de embeddings
+np.save(
+    directorio_embeddings / "relation_to_smoking_embeddings.npy",
+    embeddings_smoking
+)
+
+# Guardar la correspondencia entre textos e identificadores
+mapping_smoking = pd.DataFrame({
+    "texto": textos_smoking,
+    "embedding_id": np.arange(len(textos_smoking))
+})
+
+mapping_smoking.to_csv(
+    directorio_embeddings / "relation_to_smoking_mapping.csv",
+    index=False,
+    encoding="utf-8"
+)
+
+print("Archivos de embeddings de smoking guardados correctamente.")
+```
+
+## Generación de embeddings para `relation_to_alcohol`
+
+Se aplica el mismo procedimiento a la variable `relation_to_alcohol`, mantiendo un proceso equivalente para ambas variables.
+
+```{python}
+# Normalizar los textos sin modificar la columna original
+texto_alcohol = (
+    df["relation_to_alcohol"]
+    .astype("string")
+    .str.strip()
+    .str.replace(r"\s+", " ", regex=True)
+)
+
+# Obtener los textos únicos no nulos
+textos_alcohol = texto_alcohol.dropna().unique().tolist()
+
+print("Registros:", len(texto_alcohol))
+print("Valores faltantes:", texto_alcohol.isna().sum())
+print("Textos únicos no nulos:", len(textos_alcohol))
+```
+
+```{python}
+# Generar los embeddings de alcohol
+embeddings_alcohol = modelo_embeddings.encode(
+    textos_alcohol,
+    batch_size=32,
+    normalize_embeddings=True,
+    show_progress_bar=True,
+    convert_to_numpy=True
+)
+
+print("Dimensiones de la matriz:", embeddings_alcohol.shape)
+print("Tipo de dato:", embeddings_alcohol.dtype)
+```
+
+```{python}
+# Guardar la matriz de embeddings
+np.save(
+    directorio_embeddings / "relation_to_alcohol_embeddings.npy",
+    embeddings_alcohol
+)
+
+# Guardar la correspondencia entre textos e identificadores
+mapping_alcohol = pd.DataFrame({
+    "texto": textos_alcohol,
+    "embedding_id": np.arange(len(textos_alcohol))
+})
+
+mapping_alcohol.to_csv(
+    directorio_embeddings / "relation_to_alcohol_mapping.csv",
+    index=False,
+    encoding="utf-8"
+)
+
+print("Archivos de embeddings de alcohol guardados correctamente.")
+```
+
+## Validación de las representaciones generadas
+
+Finalmente, se verifica que las matrices tengan la forma esperada, que sus valores sean finitos y que los vectores normalizados tengan una norma aproximadamente igual a uno.
+
+```{python}
+def validar_embeddings(nombre, embeddings):
+    print(f"\nVariable: {nombre}")
+    print("Forma:", embeddings.shape)
+    print("Valores finitos:", np.isfinite(embeddings).all())
+
+    normas = np.linalg.norm(embeddings, axis=1)
+
+    print("Norma mínima:", normas.min())
+    print("Norma máxima:", normas.max())
+    print("Normas aproximadamente unitarias:",
+          np.allclose(normas, 1.0, atol=1e-5))
+
+
+validar_embeddings("relation_to_smoking", embeddings_smoking)
+validar_embeddings("relation_to_alcohol", embeddings_alcohol)
+```
+
+Los embeddings se generan para los textos que no estan nulos de cada variable. 
+
+En esta parte no se incorporan las 384 dimensiones como columnas adicionales de `df`, Sino que las matrices se almacenan por separado para mantener manejable el conjunto de datos.
+
+
+## Guardado del conjunto de datos preparado
+
+El archivo se guarda en formato Pickle (`.pkl`), que permite conservar la estructura del DataFrame y sus tipos de datos de pandas.
+
+```{python}
+# Directorio para almacenar los resultados preparados
+directorio_datos = Path("datos_preparados")
+directorio_datos.mkdir(parents=True, exist_ok=True)
+
+# Guardar una copia local del DataFrame modificado
+ruta_df_preparado = directorio_datos / "pokec_preparado.pkl"
+
+df.to_pickle(ruta_df_preparado)
+
+print("DataFrame guardado correctamente.")
+print("Ruta:", ruta_df_preparado.resolve())
+print("Dimensiones:", df.shape)
+print("Tamaño en memoria:", round(df.memory_usage(deep=True).sum() / 1024**2, 2), "MB")
+```

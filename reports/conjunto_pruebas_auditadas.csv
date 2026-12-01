@@ -1,0 +1,29 @@
+texto_original,categoria_propuesta,justificacion,resultado_regla,coincide,estado
+fuj :),otro_o_ambiguo,Expresión de asco/rechazo subjetivo; no afirma hábito de abstinencia.,otro_o_ambiguo,True,Confirmado
+neznasam....,otro_o_ambiguo,Expresión de aversión; actitud sin confirmación explícita de conducta.,otro_o_ambiguo,True,Confirmado
+"abstinent,.............",no_consume,Término canónico de abstinencia con signos de puntuación de cierre.,no_consume,True,Confirmado
+nepijem !!!!!!!!,no_consume,Declaración inequívoca de no consumo con signos de exclamación enfáticos.,no_consume,True,Confirmado
+od troch rokov abstinujem,no_consume,Verbo de abstinencia en 1ra persona con marco temporal (desde los 3 años).,no_consume,True,Confirmado
+tak raz za cas sa scapem,ocasional,Expresión coloquial raz za cas (de vez en cuando) + emborracharse (scapem).,ocasional,True,Confirmado
+nepijem a ani ma to nelaka,no_consume,Negación directa nepijem reforzada por desinterés (ani ma to nelaka).,no_consume,True,Confirmado
+"abstinent, ne prichadza do uvahy!",otro_o_ambiguo,Rechazo de la abstinencia (out of the question); no precisa frecuencia real.,otro_o_ambiguo,True,Confirmado
+pijem pravidelne (kavu),otro_o_ambiguo,Aclara consumo de café; broma/evasión sobre bebida no alcohólica.,otro_o_ambiguo,True,Confirmado
+pijem pravidelne vodu,otro_o_ambiguo,"Aclara consumo de agua; broma sobre hidratación, no consumo de alcohol.",otro_o_ambiguo,True,Confirmado
+"pijem prilezitostne, cize kazdy den",ambiguo_mixto,Contradicción flagrante entre ocasional y diario (kazdy den).,ambiguo_mixto,True,Confirmado
+"pijem prilezitostne, furt",ambiguo_mixto,Contradicción entre ocasional y furt (continuamente / siempre).,ambiguo_mixto,True,Confirmado
+"nepijem,vzdy ma k tomu prinutia...",ambiguo_mixto,Negación contradicha por consumo forzado reiterado (vzdy ma prinutia).,ambiguo_mixto,True,Confirmado
+nepijem ale ked je nejaka prilezitost tak si d...,ambiguo_mixto,Negación con excepción condicional de consumo en ocasiones.,ambiguo_mixto,True,Confirmado
+"abstinent, pijem pravidelne",ambiguo_mixto,Contradicción directa entre abstinencia y consumo habitual.,ambiguo_mixto,True,Confirmado
+"uz nepijem, pijem prilezitostne",ambiguo_mixto,Contradicción entre abandono de consumo y consumo ocasional activo.,ambiguo_mixto,True,Confirmado
+"uz nepijem, iba prilezitostne",ambiguo_mixto,Abandono aparente pero con consumo residual ocasional explícito.,ambiguo_mixto,True,Confirmado
+uz nepijem pravidelne,ambiguo_mixto,"Indica abandono de la regularidad, no cesación completa del consumo.",ambiguo_mixto,True,Confirmado
+pijem prilezitostne,ocasional,Término estándar de consumo ocasional.,ocasional,True,Confirmado
+abstinent,no_consume,Término canónico de abstinencia.,no_consume,True,Confirmado
+nepijem,no_consume,Negación directa canónica.,no_consume,True,Confirmado
+uz nepijem,exconsumo,Abandono del consumo sin consumo residual.,exconsumo,True,Confirmado
+pijem pravidelne,habitual,Consumo frecuente estándar.,habitual,True,Confirmado
+nie,no_consume,Respuesta negativa directa a la relación con el alcohol.,no_consume,True,Confirmado
+ako kedy,frecuencia_ambigua,Frecuencia situacional (según la ocasión / depende).,frecuencia_ambigua,True,Confirmado
+pijem,frecuencia_ambigua,Consumo reconocido sin determinación de periodicidad.,frecuencia_ambigua,True,Confirmado
+...,otro_o_ambiguo,Signos de puntuación sin significado lingüístico interpretable.,otro_o_ambiguo,True,Confirmado
+:d,otro_o_ambiguo,Emoticono sin contenido textual de hábito.,otro_o_ambiguo,True,Confirmado
