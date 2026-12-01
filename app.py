@@ -181,7 +181,7 @@ with st.sidebar:
 # -----------------------------------------------------------------------------
 # Estructura de Pestañas
 # -----------------------------------------------------------------------------
-tab_eda, tab_red, tab_clusters, tab_simulador, tab_modelos = st.tabs([
+tab_eda, tab_clusters, tab_simulador, tab_red, tab_modelos = st.tabs([
     "📊 1. Exploración",
     "🧬 2. Clusters y PCA ",
     "🤖 3. Simulador Predictivo en Vivo",
@@ -470,10 +470,10 @@ with tab_eda:
 # PESTAÑA 2: CLUSTERS Y PCA (ARQUETIPOS)
 # =============================================================================
 with tab_clusters:
-    st.markdown("### 🧬 Segmentación No Supervisada y Proyección Latente (PCA + K-Means)")
+    st.markdown("### Aprendizaje No Supervisado y Proyección en el espacio PCA (PCA + K-Means)")
     st.markdown(
         f"Reducción a dos componentes principales explicando el **{kpis.get('varianza_pca_2d_pct', 60.63)}% de la varianza** "
-        "y descubrimiento de 3 arquetipos de usuarios en la red social."
+        "y tal como se desarrolló en **Taller1_parte3**, se identificaron tres agrupamientos conductuales mediante el algoritmo de **K-Means**."
     )
 
     # Fichas de arquetipos
@@ -481,29 +481,36 @@ with tab_clusters:
     with c_a:
         st.markdown("""
         <div style="background:#EFF6FF; border-left:4px solid #3B82F6; padding:1rem; border-radius:6px;">
-            <b>Cluster 0: Mujeres jóvenes sociables</b><br>
-            • Edad Media: ~24.0 años<br>
-            • Composición: 95.2% Mujeres<br>
-            • IMC Medio: 22.6 kg/m²<br>
-            • Exposición: 61.2% perfiles públicos
+            <b>Cluster 0: Perfiles jóvenes con predominio femenino</b><br>
+            • Edad Media: ~22.0 años<br>
+            • Composición: 15.83% hombres y 84.17% mujeres<br>
+            • Estatura Media: 164.5 cm<br>
+            • Peso Medio: 52.0 kg<br>
+            • Composición: 60.24% <br>
+            • IMC Medio: 19.14 kg/m²<br>
+            • Exposición: 74.26% perfiles públicos
         </div>
         """, unsafe_allow_html=True)
     with c_b:
         st.markdown("""
         <div style="background:#FFFBEB; border-left:4px solid #F59E0B; padding:1rem; border-radius:6px;">
             <b>Cluster 1: Hombres jóvenes expuestos</b><br>
-            • Edad Media: ~25.1 años<br>
+            • Edad Media: ~25 años<br>
             • Composición: 96.6% Hombres<br>
-            • IMC Medio: 23.8 kg/m²<br>
-            • Exposición: 98.5% perfiles públicos
+            • Estatura Media: 179.55 cm<br>
+            • Peso Medio: 76.79 kg<br>
+            • IMC Medio: 23.83 kg/m²<br>
+            • Exposición: 98.45% perfiles públicos
         </div>
         """, unsafe_allow_html=True)
     with c_c:
         st.markdown("""
         <div style="background:#F3E8FF; border-left:4px solid #A855F7; padding:1rem; border-radius:6px;">
             <b>Cluster 2: Adultos reservados</b><br>
-            • Edad Media: ~30.6 años<br>
+            • Edad Media: ~31 años<br>
             • Composición: 86.3% Hombres<br>
+            • Estatura Media: 179.28 cm<br>
+            • Peso Medio: 78.4 kg<br>
             • IMC Medio: 24.4 kg/m²<br>
             • Exposición: 84.8% cuentas privadas
         </div>
