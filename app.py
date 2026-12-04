@@ -1,6 +1,6 @@
 """
 =============================================================================
-Pokec Social Network - Data Science Dashboard
+Pokec Social Network - Dashboard
 Asignatura: Introducción a la Ciencia de los Datos
 Autor: Cristian Camilo Galeano
 =============================================================================
@@ -19,6 +19,10 @@ import pandas as pd
 import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+from sklearn.cluster import MiniBatchKMeans
 
 from scripts.servicio_modelo import ServicioPokec
 
@@ -129,6 +133,20 @@ def cargar_inventario_variables():
     return pd.DataFrame()
 
 
+@st.cache_data(show_spinner=False)
+def calcular_curva_codo(_df):
+    vars_clus = ["AGE", "height_cm", "weight_kg", "IMC", "completion_percentage", "gender", "public"]
+    df_c = _df[vars_clus].dropna()
+    X_esc = StandardScaler().fit_transform(df_c)
+    X_pca3 = PCA(n_components=3, random_state=42).fit_transform(X_esc)
+    filas = []
+    for k in range(2, 8):
+        km = MiniBatchKMeans(n_clusters=k, random_state=42, batch_size=2048, n_init=3)
+        km.fit(X_pca3)
+        filas.append({"k": k, "Inercia (WCSS)": float(km.inertia_)})
+    return pd.DataFrame(filas)
+
+
 servicio = inicializar_servicio()
 kpis = servicio.obtener_kpis()
 df_muestra = cargar_muestra_datos(servicio)
@@ -145,7 +163,7 @@ if "seed_tabla_cruda" not in st.session_state:
 st.markdown('<div class="main-header"> Pokec Social Network — Data Science Dashboard</div>', unsafe_allow_html=True)
 st.markdown(
     '<div class="sub-header">'
-    '<b>Trabajo:</b> Análisis Exploratorio, Modelado Supervisado, Aprendizaje No Supervisado, Grafos,'
+    '<b>Descripción:</b> Pokec es una red social y plataforma de chat de Eslovaquia que ha reunido a más de 1,6 millones de usuarios'
     '| <b>Dataset:</b> Stanford SNAP Pokec (Eslovaquia) | <b>Autor:</b> Cristian Camilo Galeano Largo'
     '</div>',
     unsafe_allow_html=True
@@ -164,7 +182,7 @@ with st.sidebar:
     - **Asortatividad Edad ($r$):** `0.5829` (Muy alta)
     """)
     st.markdown("---")
-    st.markdown("### ⚙️ Rendimiento del Modelo")
+    st.markdown("###  Rendimiento del Modelo")
     st.metric(
         label="F1 Macro con Red",
         value=f"{kpis.get('f1_macro_modelo_red', 0.6899):.4f}",
@@ -181,12 +199,10 @@ with st.sidebar:
 # -----------------------------------------------------------------------------
 # Estructura de Pestañas
 # -----------------------------------------------------------------------------
-tab_eda, tab_clusters, tab_simulador, tab_red, tab_modelos = st.tabs([
+tab_eda, tab_clusters, tab_modelos = st.tabs([
     "📊 1. Exploración",
     "🧬 2. Clusters y PCA ",
-    "🤖 3. Simulador Predictivo en Vivo",
-    "🕸️ 4. Red y Homofilia (SNA)",
-    "📈 5. Comparativa y Explicabilidad (SHAP)"
+    "📈 3. Comparativa y Explicabilidad (SHAP)"
 ])
 
 
@@ -243,14 +259,14 @@ with tab_eda:
     # -------------------------------------------------------------------------
     # SUBSECCIÓN 1.2: DICCIONARIO Y CATEGORIZACIÓN DE LAS 59 COLUMNAS
     # -------------------------------------------------------------------------
-    st.markdown('<div class="section-title">📖 2. Diccionario de Datos y Dominios Semánticos (59 Variables)</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-title">2. Diccionario de atributos (59 Variables)</div>', unsafe_allow_html=True)
     st.markdown(
         "El dataset original de Pokec describe cada perfil del usuario mediante **59 atributos** "
         "que abarcan desde metadatos hasta preguntas abiertas sobre afectividad, consumo y ocio. "
         "En el Taller 1 estos atributos fueron agrupados en 13 categorías:"
     )
 
-    with st.expander("🔍 Ver la clasificación completa de los 59 atributos en 13 dominios semánticos", expanded=False):
+    with st.expander(" Ver la clasificación completa de los 59 atributos en las 13 categorías", expanded=False):
         dict_atributos = [
             {"Categoría Semántica": "1. Identificación y metadatos", "Atributos": "user_id, public, completion_percentage", "Descripción": "Identificadores, privacidad y avance de completitud."},
             {"Categoría Semántica": "2. Ubicación geográfica", "Atributos": "region", "Descripción": "Región y localidad administrativa en Eslovaquia."},
@@ -300,7 +316,7 @@ with tab_eda:
     # -------------------------------------------------------------------------
     # SUBSECCIÓN 1.3: PIPELINE DE PREPROCESAMIENTO Y TRANSFORMACIONES
     # -------------------------------------------------------------------------
-    st.markdown('<div class="section-title">🧹 3. Preprocesamiento </div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-title"> 3. Preprocesamiento </div>', unsafe_allow_html=True)
 
     tab_p1, tab_p2, tab_p3 = st.tabs([
         "🎂 A. Tratamiento de Edad (AGE = 0 y Rango [12, 59])",
@@ -418,7 +434,7 @@ with tab_eda:
     # -------------------------------------------------------------------------
     # SUBSECCIÓN 1.4: ANÁLISIS BIVARIADO Y MATRIZ DE CORRELACIÓN DE PEARSON
     # -------------------------------------------------------------------------
-    st.markdown('<div class="section-title">🔬 4. Análisis Bivariado y Matriz de Correlaciones de Pearson</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-title"> 4. Análisis Bivariado y Matriz de Correlaciones de Pearson</div>', unsafe_allow_html=True)
     st.markdown(
         "Tal como se desarrolló en **Taller 1 (Parte 2)**, evaluamos el grado de asociación lineal "
         "entre las variables seleccionadas mediante el coeficiente de correlación de Pearson ($r$):"
@@ -465,256 +481,499 @@ with tab_eda:
            - `completion_percentage` presenta una ligera correlación negativa con la edad ($r = -0{,}220$), lo cual puede indicar que los usuarios más jóvenes tienden a llenar más los campos libres de la red social.
         """)
 
-
-# =============================================================================
-# PESTAÑA 2: CLUSTERS Y PCA (ARQUETIPOS)
-# =============================================================================
-with tab_clusters:
-    st.markdown("### Aprendizaje No Supervisado y Proyección en el espacio PCA (PCA + K-Means)")
+    # -------------------------------------------------------------------------
+    # SUBSECCIÓN 1.5: CLASIFICACIÓN SUPERVISADA DE AGE Y EMBEDDINGS (TALLER 1 PARTE 2)
+    # -------------------------------------------------------------------------
+    st.markdown('<div class="section-title"> 5. Clasificación Supervisada del Grupo Etario AGE (Modelos Tabulares y Embeddings Textuales)</div>', unsafe_allow_html=True)
     st.markdown(
-        f"Reducción a dos componentes principales explicando el **{kpis.get('varianza_pca_2d_pct', 60.63)}% de la varianza** "
-        "y tal como se desarrolló en **Taller1_parte3**, se identificaron tres agrupamientos conductuales mediante el algoritmo de **K-Means**."
+        "En la segunda etapa de **Taller 1 (`taller1_parte2.qmd`)**, se evaluó qué tan bien es posible predecir el grupo etario "
+        "(`age_group`) usando únicamente atributos individuales del perfil y representaciones semánticas de texto, "
+        "con el objetivo de estimar la edad de los usuarios que dejaron el campo vacío."
     )
 
-    # Fichas de arquetipos
+    col_s1, col_s2 = st.columns([1.15, 1])
+
+    with col_s1:
+        st.markdown("#### Población Modelada, Partición y Balance de Clases")
+        st.markdown("""
+        - **Predictores tabulares (8 variables):**
+          - *Numéricas:* `completion_percentage`, `height_cm`, `weight_kg`, `IMC`.
+          - *Categóricas:* `public`, `gender`, `alcohol_category`, `smoking_category`.
+        - **Muestra de casos completos (`[12, 59]` años):** **431.004 usuarios** (de 1,09 millones con edad válida).
+        - **Partición estratificada (80/20):** `X_train`: **344.803** filas | `X_test`: **86.201** filas.
+        - **Estandarización (`ColumnTransformer` + `Pipeline`):** `StandardScaler()` para numéricas y `OneHotEncoder()` para categóricas.
+        """)
+
+    with col_s2:
+        df_dist_clases = pd.DataFrame([
+            {"Grupo Etario": "Adultos jóvenes (18–24)", "Proporción (%)": 38.75},
+            {"Grupo Etario": "Adultos (25–39)", "Proporción (%)": 36.26},
+            {"Grupo Etario": "Adolescencia (12–17)", "Proporción (%)": 18.13},
+            {"Grupo Etario": "Adultos de mayor edad (40–59)", "Proporción (%)": 6.87},
+        ])
+        fig_dist_cl = px.bar(
+            df_dist_clases,
+            x="Proporción (%)",
+            y="Grupo Etario",
+            orientation="h",
+            color="Proporción (%)",
+            color_continuous_scale="Blues",
+            text="Proporción (%)",
+            title="Distribución de Clases (N = 431.004)"
+        )
+        fig_dist_cl.update_traces(texttemplate="%{text:.2f} %", textposition="outside", cliponaxis=False)
+        fig_dist_cl.update_layout(
+            xaxis=dict(range=[0, 54]),
+            yaxis=dict(autorange="reversed"),
+            showlegend=False,
+            coloraxis_showscale=False,
+            height=280,
+            margin=dict(l=10, r=30, t=40, b=10)
+        )
+        st.plotly_chart(fig_dist_cl, use_container_width=True)
+
+    with st.expander("Incorporación de Embeddings Textuales (795 características)", expanded=False):
+        st.markdown("""
+        Además de las categorías léxicas extraídas por reglas, se integraron **representaciones semánticas densas** de **384 dimensiones** generadas mediante `SentenceTransformer` sobre las respuestas originales en eslovaco:
+        1. **Concatenación multimodal:** Embeddings de `relation_to_smoking` (384 dims) + Embeddings de `relation_to_alcohol` (384 dims) + **2 indicadores binarios de ausencia** + variables tabulares codificadas = **795 características**.
+        2. **Corrección crítica de escala:** Dado que los embeddings tienen norma unitaria, su varianza por dimensión es muy pequeña ($\\sigma^2 \\approx 1/384 \\approx 0{,}0026$) comparada con las variables numéricas estandarizadas ($\\sigma^2 = 1$). Para evitar que la regularización $L_2$ penalice en exceso los pesos del texto, se aplicó **`StandardScaler()`** sobre toda la matriz combinada de 795 dimensiones.
+        """)
+
+    st.markdown("#### Matriz Comparativa de Resultados (Conjunto de Prueba: 86.201 perfiles)")
+
+    df_resultados_t2 = pd.DataFrame([
+        {
+            "Modelo": "1. Tabular Base (sin ponderación)",
+            "Accuracy": 0.5668,
+            "Precision macro": 0.4861,
+            "Recall macro": 0.4527,
+            "F1 macro": 0.4508,
+            "F1 Adolescencia": 0.6324,
+            "F1 Adultos jóvenes": 0.5812,
+            "F1 Adultos": 0.5751,
+            "F1 Mayor edad (minoritaria)": 0.0144
+        },
+        {
+            "Modelo": "2. Tabular Balanceado + IMC",
+            "Accuracy": 0.4809,
+            "Precision macro": 0.4645,
+            "Recall macro": 0.5352,
+            "F1 macro": 0.4640,
+            "F1 Adolescencia": 0.6243,
+            "F1 Adultos jóvenes": 0.5133,
+            "F1 Adultos": 0.4212,
+            "F1 Mayor edad (minoritaria)": 0.2970
+        },
+        {
+            "Modelo": "3. Multimodal: Tabular + Embeddings Estandarizados",
+            "Accuracy": 0.4914,
+            "Precision macro": 0.4751,
+            "Recall macro": 0.5491,
+            "F1 macro": 0.4750,
+            "F1 Adolescencia": 0.6368,
+            "F1 Adultos jóvenes": 0.5193,
+            "F1 Adultos": 0.4414,
+            "F1 Mayor edad (minoritaria)": 0.3023
+        },
+        {
+            "Modelo": "4. No Lineal: HistGradientBoosting (Árboles)",
+            "Accuracy": 0.4907,
+            "Precision macro": 0.4810,
+            "Recall macro": 0.5502,
+            "F1 macro": 0.4773,
+            "F1 Adolescencia": 0.6564,
+            "F1 Adultos jóvenes": 0.5302,
+            "F1 Adultos": 0.4226,
+            "F1 Mayor edad (minoritaria)": 0.2999
+        }
+    ])
+
+    st.dataframe(
+        df_resultados_t2.style.format({
+            "Accuracy": "{:.4f}",
+            "Precision macro": "{:.4f}",
+            "Recall macro": "{:.4f}",
+            "F1 macro": "{:.4f}",
+            "F1 Adolescencia": "{:.4f}",
+            "F1 Adultos jóvenes": "{:.4f}",
+            "F1 Adultos": "{:.4f}",
+            "F1 Mayor edad (minoritaria)": "{:.4f}"
+        }),
+        use_container_width=True,
+        hide_index=True
+    )
+
+    df_melt_t2 = df_resultados_t2.melt(
+        id_vars="Modelo",
+        value_vars=["Accuracy", "Recall macro", "F1 macro", "F1 Mayor edad (minoritaria)"],
+        var_name="Métrica",
+        value_name="Valor"
+    )
+    fig_comp_t2 = px.bar(
+        df_melt_t2,
+        x="Métrica",
+        y="Valor",
+        color="Modelo",
+        barmode="group",
+        text_auto=".3f",
+        title="Comparación de Desempeño entre Modelos Tabulares, Multimodal (Embeddings) y Árboles"
+    )
+    fig_comp_t2.update_layout(
+        yaxis=dict(range=[0, 0.72]),
+        legend=dict(
+            title_text="",
+            orientation="h",
+            yanchor="top",
+            y=-0.18,
+            xanchor="center",
+            x=0.5
+        ),
+        margin=dict(l=20, r=20, t=50, b=80),
+        height=430
+    )
+    st.plotly_chart(fig_comp_t2, use_container_width=True)
+
+    st.markdown("#### Matrices de Confusión Normalizadas (Recall por Clase)")
+    etiquetas_cm = ["Adolescencia", "Adultos jóvenes", "Adultos", "Adultos de mayor edad"]
+
+    cm_base = np.array([
+        [0.57, 0.37, 0.06, 0.00],
+        [0.08, 0.64, 0.27, 0.00],
+        [0.02, 0.38, 0.59, 0.00],
+        [0.02, 0.20, 0.78, 0.01]
+    ])
+    cm_bal = np.array([
+        [0.74, 0.19, 0.03, 0.05],
+        [0.21, 0.48, 0.19, 0.12],
+        [0.08, 0.29, 0.34, 0.30],
+        [0.05, 0.12, 0.24, 0.59]
+    ])
+    cm_hgb = np.array([
+        [0.73, 0.20, 0.03, 0.04],
+        [0.18, 0.49, 0.20, 0.13],
+        [0.05, 0.28, 0.34, 0.33],
+        [0.03, 0.11, 0.22, 0.64]
+    ])
+
+    col_cm1, col_cm2, col_cm3 = st.columns(3)
+    for col_cm, titulo_cm, matriz_cm in [
+        (col_cm1, "Modelo Base (sin ponderación)", cm_base),
+        (col_cm2, "Modelo Balanceado + IMC", cm_bal),
+        (col_cm3, "HistGradientBoosting (Árboles)", cm_hgb)
+    ]:
+        with col_cm:
+            fig_cm = px.imshow(
+                matriz_cm,
+                x=etiquetas_cm,
+                y=etiquetas_cm,
+                text_auto=".2f",
+                color_continuous_scale="Blues",
+                zmin=0,
+                zmax=0.80,
+                labels=dict(x="Predicción", y="Valor Real"),
+                title=titulo_cm
+            )
+            fig_cm.update_layout(coloraxis_showscale=False, margin=dict(l=10, r=10, t=40, b=10), height=340)
+            st.plotly_chart(fig_cm, use_container_width=True)
+
+    st.info(
+        " **Hallazgos de la Clasificación Tabular y Multimodal (Taller 1 Parte 2):**\n"
+        "-  El modelo base alcanzó la mayor exactitud aparente (`56,68 %`), pero ignoró casi por completo a los adultos de mayor edad (`F1 = 0,0144`, recall `0,01`).\n"
+        "-  Incorporar el `IMC` con `class_weight='balanced'` elevó el $F_1$ macro a `0,4640` y disparó el reconocimiento de adultos mayores a `F1 = 0,2970` (frente a `0,2854` en una versión sin IMC).\n"
+        "-  Mejoró el desempeño lineal hasta `F1 macro = 0,4750` y logró el mejor puntaje individual en la clase minoritaria (`F1 Mayor edad = 0,3023`).\n"
+        "-  `HistGradientBoostingClassifier` obtuvo el mejor desempeño global (**$F_1$ macro = `0,4773`**, **Recall macro = `55,02 %`**, **$F_1$ Adolescencia = `0,6564`**), demostrando el límite de los atributos puramente individuales y motivando la integración posterior de la red social (que llevó el $F_1$ macro a **`0,6899`**)."
+    )
+
+
+# =============================================================================
+# PESTAÑA 2: CLUSTERS Y PCA (TALLER 1 PARTE 3)
+# =============================================================================
+with tab_clusters:
+    st.markdown("### Reducción de Dimensionalidad (PCA) y Clustering No Supervisado (K-Means)")
+    st.markdown(
+        "En **Taller 1 (`taller1_parte3.qmd`)**, se aplicó aprendizaje no supervisado sobre **431.004 perfiles completos** "
+        "(**26,40 %** del dataset Pokec) en el rango etario $[12, 59]$ años, utilizando **7 dimensiones estandarizadas** (`StandardScaler`): "
+        "`AGE`, `height_cm`, `weight_kg`, `IMC`, `completion_percentage`, `gender` y `public`."
+    )
+
+    # -------------------------------------------------------------------------
+    # PASO 2.1: PCA - VARIANZA EXPLICADA Y GRÁFICO DE SEDIMENTACIÓN (SCREE PLOT)
+    # -------------------------------------------------------------------------
+    st.markdown('<div class="section-title"> 1. Análisis de Componentes Principales (PCA) y Varianza Explicada</div>', unsafe_allow_html=True)
+
+    df_pca_var = pd.DataFrame([
+        {"Componente": "PC1", "Autovalor": 3.004, "Varianza (%)": 42.918, "Acum. (%)": 42.918},
+        {"Componente": "PC2", "Autovalor": 1.235, "Varianza (%)": 17.649, "Acum. (%)": 60.567},
+        {"Componente": "PC3", "Autovalor": 0.920, "Varianza (%)": 13.146, "Acum. (%)": 73.714},
+        {"Componente": "PC4", "Autovalor": 0.864, "Varianza (%)": 12.343, "Acum. (%)": 86.056},
+        {"Componente": "PC5", "Autovalor": 0.550, "Varianza (%)": 7.858, "Acum. (%)": 93.914},
+        {"Componente": "PC6", "Autovalor": 0.417, "Varianza (%)": 5.963, "Acum. (%)": 99.877},
+        {"Componente": "PC7", "Autovalor": 0.009, "Varianza (%)": 0.123, "Acum. (%)": 100.000},
+    ])
+
+    col_pca1, col_pca2 = st.columns([1, 1.3])
+    with col_pca1:
+        st.markdown("#### Tabla de Autovalores y Varianza Retenida")
+        st.dataframe(
+            df_pca_var.style.format({
+                "Autovalor": "{:.3f}",
+                "Varianza (%)": "{:.2f}",
+                "Acum. (%)": "{:.2f}"
+            }),
+            use_container_width=True,
+            hide_index=True
+        )
+        st.info(
+            " Las **3 primeras componentes** (`PC1`–`PC3`) retienen el **73,71 %** de la varianza total (superando el umbral del 70 %), "
+            "mientras que con **4 componentes** se alcanza el **86,06 %**."
+        )
+
+    with col_pca2:
+        st.markdown("#### Gráfico de Sedimentación (*Scree Plot*)")
+        fig_scree = make_subplots(specs=[[{"secondary_y": True}]])
+        fig_scree.add_trace(
+            go.Bar(
+                x=df_pca_var["Componente"],
+                y=df_pca_var["Varianza (%)"],
+                name="Varianza individual (%)",
+                marker_color="#2B5C8F",
+                opacity=0.8
+            ),
+            secondary_y=False
+        )
+        fig_scree.add_trace(
+            go.Scatter(
+                x=df_pca_var["Componente"],
+                y=df_pca_var["Acum. (%)"],
+                name="Varianza acumulada (%)",
+                mode="lines+markers",
+                line=dict(color="#D95F02", width=2.5),
+                marker=dict(size=7)
+            ),
+            secondary_y=True
+        )
+        fig_scree.add_hline(y=70, line_dash="dash", line_color="gray", annotation_text="Umbral 70 %", secondary_y=True)
+        fig_scree.add_hline(y=80, line_dash="dot", line_color="darkred", annotation_text="Umbral 80 %", secondary_y=True)
+        fig_scree.update_yaxes(title_text="Varianza individual (%)", range=[0, 52], secondary_y=False)
+        fig_scree.update_yaxes(title_text="Varianza acumulada (%)", range=[0, 108], secondary_y=True)
+        fig_scree.update_layout(
+            legend=dict(orientation="h", yanchor="top", y=-0.16, xanchor="center", x=0.5),
+            margin=dict(l=20, r=20, t=20, b=60),
+            height=360
+        )
+        st.plotly_chart(fig_scree, use_container_width=True)
+
+    # -------------------------------------------------------------------------
+    # PASO 2.2: CARGAS FACTORIALES (LOADINGS) Y PROYECCIÓN 2D
+    # -------------------------------------------------------------------------
+    st.markdown('<div class="section-title">🧭 2. Cargas Factoriales (Loadings) y Proyección 2D por Género y Edad</div>', unsafe_allow_html=True)
+
+    df_loadings = pd.DataFrame(
+        [
+            [0.301, 0.437, 0.558, 0.476, -0.132, 0.393, -0.097],
+            [-0.506, 0.197, 0.081, -0.038, 0.550, 0.403, 0.483],
+            [0.364, -0.277, 0.054, 0.278, -0.104, -0.219, 0.808]
+        ],
+        index=["PC1 (42.9 %)", "PC2 (17.6 %)", "PC3 (13.1 %)"],
+        columns=["AGE", "height_cm", "weight_kg", "IMC", "completion_%", "gender", "public"]
+    )
+
+    col_ld1, col_ld2 = st.columns([1.35, 1])
+    with col_ld1:
+        fig_load = px.imshow(
+            df_loadings,
+            text_auto=".3f",
+            color_continuous_scale="RdBu_r",
+            zmin=-0.85,
+            zmax=0.85,
+            title="Cargas Factoriales (Loadings) de PC1, PC2 y PC3"
+        )
+        fig_load.update_layout(margin=dict(l=10, r=10, t=40, b=10), height=300)
+        st.plotly_chart(fig_load, use_container_width=True)
+
+    with col_ld2:
+        st.markdown("#### Interpretación de los Ejes Latentes")
+        st.markdown("""
+        - **`PC1` — Dimorfismo y Biometría (42,9 %):** Dominada por `weight_kg` (`0.558`), `IMC` (`0.476`), `height_cm` (`0.437`) y `gender` (`0.393`). Separa claramente hombres de mujeres.
+        - **`PC2` — Juventud y Completitud (17,6 %):** Pesos positivos en `completion_percentage` (`0.550`) y `public` (`0.483`), y negativo en `AGE` (`-0.506`). Los usuarios jóvenes y activos suben en este eje.
+        - **`PC3` — Exposición Pública vs. Reserva (13,1 %):** Dominada por `public` (`0.808`) y `AGE` (`0.364`).
+        """)
+
+    # Proyección 2D por Género y Grupo Etario
+    df_pca_vis = df_muestra.dropna(subset=["PC1", "PC2", "gender", "age_group"]).sample(
+        n=min(5000, len(df_muestra)), random_state=42
+    ).copy()
+    df_pca_vis["Género"] = df_pca_vis["gender"].map({1: "Masculino", 0: "Femenino"})
+
+    col_p1, col_p2 = st.columns(2)
+    with col_p1:
+        fig_pca_gen = px.scatter(
+            df_pca_vis,
+            x="PC1",
+            y="PC2",
+            color="Género",
+            opacity=0.45,
+            color_discrete_map={"Masculino": "#2B5C8F", "Femenino": "#D95F02"},
+            labels={"PC1": "PC1: Biometría y Dimorfismo (42.9 %)", "PC2": "PC2: Juventud y Completitud (17.6 %)"},
+            title="Proyección PCA (PC1 vs PC2) según Género"
+        )
+        fig_pca_gen.update_layout(
+            legend=dict(title_text="", orientation="h", yanchor="top", y=-0.24, xanchor="center", x=0.5),
+            margin=dict(l=10, r=10, t=40, b=80),
+            height=410
+        )
+        st.plotly_chart(fig_pca_gen, use_container_width=True)
+
+    with col_p2:
+        fig_pca_age = px.scatter(
+            df_pca_vis,
+            x="PC1",
+            y="PC2",
+            color="age_group",
+            opacity=0.45,
+            labels={"PC1": "PC1: Biometría y Dimorfismo (42.9 %)", "PC2": "PC2: Juventud y Completitud (17.6 %)", "age_group": "Grupo Etario"},
+            title="Proyección PCA (PC1 vs PC2) según Grupo Etario"
+        )
+        fig_pca_age.update_layout(
+            legend=dict(title_text="", orientation="h", yanchor="top", y=-0.24, xanchor="center", x=0.5),
+            margin=dict(l=10, r=10, t=40, b=95),
+            height=425
+        )
+        st.plotly_chart(fig_pca_age, use_container_width=True)
+
+    # -------------------------------------------------------------------------
+    # PASO 2.3: NÚMERO ÓPTIMO DE CLUSTERS (MÉTODO DEL CODO Y SILUETA)
+    # -------------------------------------------------------------------------
+    st.markdown('<div class="section-title"> 3. Selección del Número Óptimo de Clusters (k = 3)</div>', unsafe_allow_html=True)
+
+    df_codo = calcular_curva_codo(df_muestra)
+    df_valid_k = pd.DataFrame([
+        {"k": 3, "Silhouette Score": 0.355, "Calinski-Harabasz": 5559.107},
+        {"k": 4, "Silhouette Score": 0.338, "Calinski-Harabasz": 5481.415},
+        {"k": 5, "Silhouette Score": 0.338, "Calinski-Harabasz": 5301.219},
+    ])
+ 
+    col_k1, col_k2 = st.columns([1.25, 1])
+    with col_k1:
+        fig_codo = px.line(
+            df_codo,
+            x="k",
+            y="Inercia (WCSS)",
+            markers=True,
+            title="Método del Codo sobre Espacio PCA 3D (k = 2 a 7)"
+        )
+        fig_codo.update_traces(line_color="#2B5C8F", line_width=2.5, marker=dict(size=8))
+        fig_codo.add_vline(x=3, line_dash="dash", line_color="#D95F02", annotation_text="k = 3 seleccionado")
+        fig_codo.update_layout(xaxis=dict(dtick=1), margin=dict(l=10, r=10, t=40, b=10), height=320)
+        st.plotly_chart(fig_codo, use_container_width=True)
+
+    with col_k2:
+        st.markdown("#### Validación Geométrica (Muestra 10.000 perfiles)")
+        st.dataframe(
+            df_valid_k.style.format({"Silhouette Score": "{:.3f}", "Calinski-Harabasz": "{:,.3f}"}),
+            use_container_width=True,
+            hide_index=True
+        )
+        st.success(
+            " La configuración **$k = 3$** alcanza simultáneamente el mayor **Coeficiente de Silueta (`0.355`)** "
+            "y el mayor índice **Calinski-Harabasz (`5,559.11`)**, garantizando máxima cohesión interna y separación entre arquetipos."
+        )
+
+    # -------------------------------------------------------------------------
+    # PASO 2.4: MODELO FINAL (k = 3), PERFILES PROMEDIO Y ARQUETIPOS
+    # -------------------------------------------------------------------------
+    st.markdown('<div class="section-title"> 4. Segmentación Final (k = 3), Perfiles Promedio y Centroides</div>', unsafe_allow_html=True)
+
     c_a, c_b, c_c = st.columns(3)
     with c_a:
         st.markdown("""
         <div style="background:#EFF6FF; border-left:4px solid #3B82F6; padding:1rem; border-radius:6px;">
-            <b>Cluster 0: Perfiles jóvenes con predominio femenino</b><br>
-            • Edad Media: ~22.0 años<br>
-            • Composición: 15.83% hombres y 84.17% mujeres<br>
-            • Estatura Media: 164.5 cm<br>
-            • Peso Medio: 52.0 kg<br>
-            • Composición: 60.24% <br>
-            • IMC Medio: 19.14 kg/m²<br>
-            • Exposición: 74.26% perfiles públicos
+            <b>Cluster 0: Perfiles jóvenes (predominio femenino)</b><br>
+            • Tamaño: <b>192.773 usuarios (44,73 %)</b><br>
+            • Edad Media: <b>21.84 años</b><br>
+            • Composición: 84.17 % mujeres / 15.83 % hombres<br>
+            • Biometría: 164.69 cm | 51.97 kg | IMC <b>19.14</b><br>
+            • Completitud: 60.23 % | Públicos: <b>74.26 %</b>
         </div>
         """, unsafe_allow_html=True)
     with c_b:
         st.markdown("""
         <div style="background:#FFFBEB; border-left:4px solid #F59E0B; padding:1rem; border-radius:6px;">
-            <b>Cluster 1: Hombres jóvenes expuestos</b><br>
-            • Edad Media: ~25 años<br>
-            • Composición: 96.6% Hombres<br>
-            • Estatura Media: 179.55 cm<br>
-            • Peso Medio: 76.79 kg<br>
-            • IMC Medio: 23.83 kg/m²<br>
-            • Exposición: 98.45% perfiles públicos
+            <b>Cluster 1: Masculinos con alta exposición</b><br>
+            • Tamaño: <b>141.370 usuarios (32,80 %)</b><br>
+            • Edad Media: <b>25.14 años</b><br>
+            • Composición: 96.58 % hombres / 3.42 % mujeres<br>
+            • Biometría: 179.55 cm | 76.79 kg | IMC <b>23.83</b><br>
+            • Completitud: <b>61.65 %</b> | Públicos: <b>98.45 %</b>
         </div>
         """, unsafe_allow_html=True)
     with c_c:
         st.markdown("""
         <div style="background:#F3E8FF; border-left:4px solid #A855F7; padding:1rem; border-radius:6px;">
-            <b>Cluster 2: Adultos reservados</b><br>
-            • Edad Media: ~31 años<br>
-            • Composición: 86.3% Hombres<br>
-            • Estatura Media: 179.28 cm<br>
-            • Peso Medio: 78.4 kg<br>
-            • IMC Medio: 24.4 kg/m²<br>
-            • Exposición: 84.8% cuentas privadas
+            <b>Cluster 2: Mayor edad y mayor privacidad</b><br>
+            • Tamaño: <b>96.861 usuarios (22,47 %)</b><br>
+            • Edad Media: <b>30.55 años</b><br>
+            • Composición: 86.32 % hombres / 13.68 % mujeres<br>
+            • Biometría: 179.28 cm | 78.41 kg | IMC <b>24.37</b><br>
+            • Completitud: 50.12 % | Públicos: <b>15.23 %</b> (84.77 % privados)
         </div>
         """, unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    # Visualización 2D de PCA con clusters
+    df_resumen_clus = pd.DataFrame([
+        {"Descriptivo": "Cantidad de usuarios", "Cluster 0": "192,773 (44.73 %)", "Cluster 1": "141,370 (32.80 %)", "Cluster 2": "96,861 (22.47 %)", "Media Global": "431,004 (100 %)"},
+        {"Descriptivo": "Edad media (años)", "Cluster 0": "21.84", "Cluster 1": "25.14", "Cluster 2": "30.55", "Media Global": "24.88"},
+        {"Descriptivo": "Estatura media (cm)", "Cluster 0": "164.69", "Cluster 1": "179.55", "Cluster 2": "179.28", "Media Global": "172.84"},
+        {"Descriptivo": "Peso medio (kg)", "Cluster 0": "51.97", "Cluster 1": "76.79", "Cluster 2": "78.41", "Media Global": "66.05"},
+        {"Descriptivo": "IMC medio (kg/m²)", "Cluster 0": "19.14", "Cluster 1": "23.83", "Cluster 2": "24.37", "Media Global": "21.85"},
+        {"Descriptivo": "Completitud perfil (%)", "Cluster 0": "60.23 %", "Cluster 1": "61.65 %", "Cluster 2": "50.12 %", "Media Global": "58.42 %"},
+        {"Descriptivo": "% Hombres (gender=1)", "Cluster 0": "15.83 %", "Cluster 1": "96.58 %", "Cluster 2": "86.32 %", "Media Global": "58.16 %"},
+        {"Descriptivo": "% Perfiles Públicos (public=1)", "Cluster 0": "74.26 %", "Cluster 1": "98.45 %", "Cluster 2": "15.23 %", "Media Global": "68.93 %"},
+    ])
+    st.dataframe(df_resumen_clus, use_container_width=True, hide_index=True)
+
+    # Visualización 2D de PCA con clusters y centroides
     df_pca = df_muestra.dropna(subset=["PC1", "PC2", "arquetipo"]).sample(n=min(5000, len(df_muestra)), random_state=42)
+    centroides = df_pca.groupby("arquetipo")[["PC1", "PC2"]].mean().reset_index()
 
     fig_pca = px.scatter(
         df_pca,
         x="PC1",
         y="PC2",
         color="arquetipo",
-        opacity=0.6,
+        opacity=0.45,
         color_discrete_map={
-            "Cluster 0: Mujeres jóvenes sociables": "#EC4899",
-            "Cluster 1: Hombres jóvenes expuestos (Público/IMC)": "#3B82F6",
-            "Cluster 2: Adultos reservados (Privado/Mayor edad)": "#8B5CF6"
+            "Cluster 0: Mujeres jóvenes sociables": "#2B5C8F",
+            "Cluster 1: Hombres jóvenes expuestos (Público/IMC)": "#D95F02",
+            "Cluster 2: Adultos reservados (Privado/Mayor edad)": "#7570B3"
         },
         hover_data=["AGE", "IMC", "completion_percentage", "public"],
-        labels={"PC1": "PC1: Dimorfismo y Biometría (42.98 %)", "PC2": "PC2: Juventud y Completitud (17.65 %)"},
-        title="Proyección de Perfiles en el Espacio Latente de Componentes Principales"
+        labels={"PC1": "PC1: Dimorfismo y Biometría (42.9 %)", "PC2": "PC2: Juventud y Completitud (17.7 %)"},
+        title="Segmentación de Usuarios de Pokec en el Espacio PCA (PC1 vs PC2) con Centroides"
+    )
+    fig_pca.add_trace(
+        go.Scatter(
+            x=centroides["PC1"],
+            y=centroides["PC2"],
+            mode="markers",
+            name="Centroides K-Means",
+            marker=dict(color="black", size=14, symbol="x", line=dict(color="white", width=1.5))
+        )
     )
     fig_pca.update_layout(
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-        margin=dict(l=20, r=20, t=40, b=20)
+        legend=dict(orientation="h", yanchor="top", y=-0.15, xanchor="center", x=0.5),
+        margin=dict(l=20, r=20, t=40, b=70),
+        height=480
     )
     st.plotly_chart(fig_pca, use_container_width=True)
 
 
 # =============================================================================
-# PESTAÑA 3: SIMULADOR PREDICTIVO EN VIVO
-# =============================================================================
-with tab_simulador:
-    st.markdown("### 🤖 Simulador Predictivo en Tiempo Real e Inferencia Integral")
-    st.markdown(
-        "Ingrese las características individuales y la conectividad social de un usuario para que el motor "
-        "estime su grupo etario, su arquetipo conductual y sus probabilidades calibradas en vivo."
-    )
-
-    col_form, col_res = st.columns([1.1, 1.4])
-
-    with col_form:
-        st.markdown("#### 📝 Parámetros del Perfil")
-
-        with st.form("form_prediccion"):
-            c1, c2 = st.columns(2)
-            with c1:
-                input_genero = st.selectbox("Género", options=[("Hombre", 1), ("Mujer", 0)], format_func=lambda x: x[0])[1]
-                input_estatura = st.slider("Estatura (cm)", min_value=120, max_value=220, value=175, step=1)
-                input_peso = st.slider("Peso (kg)", min_value=35, max_value=150, value=74, step=1)
-            with c2:
-                input_public = st.selectbox("Tipo de Perfil", options=[("Público", 1), ("Privado", 0)], format_func=lambda x: x[0])[1]
-                input_comp = st.slider("Completitud Perfil (%)", min_value=0, max_value=100, value=65, step=5)
-
-            st.markdown("##### 🌐 Conexiones en la Red Social")
-            c3, c4 = st.columns(2)
-            with c3:
-                input_in = st.number_input("Seguidores (In-degree)", min_value=0, max_value=10000, value=28)
-                input_out = st.number_input("Seguidos (Out-degree)", min_value=0, max_value=10000, value=35)
-            with c4:
-                input_mut = st.number_input("Amigos Mutuos", min_value=0, max_value=10000, value=14)
-                input_f_age = st.slider("Edad Media de sus Amigos", min_value=12.0, max_value=60.0, value=23.5, step=0.5)
-
-            btn_predecir = st.form_submit_button("🔮 Ejecutar Predicción Integral", use_container_width=True)
-
-    with col_res:
-        st.markdown("#### 🎯 Resultado de la Inferencia")
-
-        datos_input = {
-            "height_cm": input_estatura,
-            "weight_kg": input_peso,
-            "completion_percentage": input_comp,
-            "public": input_public,
-            "gender": input_genero,
-            "in_degree": input_in,
-            "out_degree": input_out,
-            "mutual_friends": input_mut,
-            "friends_mean_age": input_f_age
-        }
-
-        res = servicio.predecir_usuario(datos_input)
-
-        r1, r2 = st.columns(2)
-        with r1:
-            st.metric(
-                label="Grupo Etario Predicho",
-                value=res["grupo_etario_predicho"],
-                delta=f"{res['confianza_prediccion_pct']:.1f}% confianza"
-            )
-        with r2:
-            st.metric(
-                label="Índice de Masa Corporal (IMC)",
-                value=f"{res['IMC_calculado']} kg/m²"
-            )
-
-        st.markdown(f"**Segmento Asignado:** <span class=\"badge-archetype\">{res['arquetipo']}</span>", unsafe_allow_html=True)
-        st.markdown(f"**Coordenadas en Espacio PCA:** $PC_1 = {res['coordenadas_pca']['PC1']}, \\; PC_2 = {res['coordenadas_pca']['PC2']}$")
-
-        st.markdown("##### Distribución de Probabilidades por Clase")
-        df_probs = pd.DataFrame([
-            {"Grupo Etario": k, "Probabilidad (%)": v}
-            for k, v in res["probabilidades_pct"].items()
-        ]).sort_values("Probabilidad (%)", ascending=True)
-
-        fig_p = px.bar(
-            df_probs,
-            x="Probabilidad (%)",
-            y="Grupo Etario",
-            orientation="h",
-            color="Probabilidad (%)",
-            color_continuous_scale="Blues",
-            text="Probabilidad (%)"
-        )
-        fig_p.update_traces(texttemplate="%{text:.1f} %", textposition="outside")
-        fig_p.update_layout(xaxis=dict(range=[0, 105]), height=240, margin=dict(l=20, r=20, t=10, b=10))
-        st.plotly_chart(fig_p, use_container_width=True)
-
-# =============================================================================
-# PESTAÑA 4: RED Y HOMOFILIA (SNA)
-# =============================================================================
-with tab_red:
-    st.markdown("### 🕸️ Análisis Topológico de la Red y Principio de Homofilia")
-    st.markdown(
-        "Evaluación de la estructura del grafo social, distribución libre de escala y contrastes formales "
-        "de segregación social en edad y estilos de vida."
-    )
-
-    col_r1, col_r2 = st.columns(2)
-
-    with col_r1:
-        st.markdown("#### Distribución de Grados en Escala Log-Log (Ley de Potencias)")
-        # Calcular frecuencias de grados de la muestra
-        in_c = df_muestra.loc[df_muestra["in_degree"] > 0, "in_degree"].value_counts().sort_index()
-        out_c = df_muestra.loc[df_muestra["out_degree"] > 0, "out_degree"].value_counts().sort_index()
-
-        fig_log = go.Figure()
-        fig_log.add_trace(go.Scatter(
-            x=in_c.index, y=in_c.values, mode="markers", name="Popularidad (In-degree)",
-            marker=dict(color="#1E40AF", size=5, opacity=0.7)
-        ))
-        fig_log.add_trace(go.Scatter(
-            x=out_c.index, y=out_c.values, mode="markers", name="Sociabilidad (Out-degree)",
-            marker=dict(color="#D97706", size=5, opacity=0.7)
-        ))
-        fig_log.update_xaxes(type="log", title="Grado de Conexión ($k$)")
-        fig_log.update_yaxes(type="log", title="Frecuencia $P(k)$")
-        fig_log.update_layout(
-            title="Distribución de Cola Pesada (Red Libre de Escala)",
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-            margin=dict(l=20, r=20, t=40, b=20)
-        )
-        st.plotly_chart(fig_log, use_container_width=True)
-
-    with col_r2:
-        st.markdown("#### Ratio de Reciprocidad en Usuarios Activos")
-        activos = df_muestra[df_muestra["total_degree"] >= 5]["reciprocity_ratio"]
-        fig_recip = px.histogram(
-            activos,
-            nbins=35,
-            color_discrete_sequence=["#10B981"],
-            labels={"value": "Ratio de Reciprocidad (Lazos Fuertes)"},
-            title="Distribución de Reciprocidad ($2 \\times M_i / d_i^{total}$)"
-        )
-        fig_recip.update_layout(showlegend=False, margin=dict(l=20, r=20, t=40, b=20))
-        st.plotly_chart(fig_recip, use_container_width=True)
-
-    st.markdown("---")
-    st.markdown("#### Evidencia Empírica de Homofilia Etaria (Asortatividad de Newman)")
-    st.info(
-        "💡 **Hallazgo Sociológico:** El coeficiente de correlación de Newman sobre las aristas es de **r = 0.5829**. "
-        "Esto demuestra que los vínculos de amistad en Pokec se forman abrumadoramente entre personas del mismo grupo etario."
-    )
-
-    # Matriz interactiva de transición de edades
-    matriz_edad = pd.DataFrame(
-        [
-            [68.4, 26.2,  4.8,  0.6],
-            [12.5, 69.1, 16.2,  2.2],
-            [ 2.8, 23.4, 64.1,  9.7],
-            [ 1.1,  8.5, 43.2, 47.2]
-        ],
-        index=["Adolescencia (12-17)", "Adultos jóvenes (18-24)", "Adultos (25-39)", "Adultos de mayor edad (40-59)"],
-        columns=["Adolescencia (12-17)", "Adultos jóvenes (18-24)", "Adultos (25-39)", "Adultos de mayor edad (40-59)"]
-    )
-
-    fig_trans = px.imshow(
-        matriz_edad,
-        text_auto=".1f",
-        color_continuous_scale="Blues",
-        labels=dict(x="Grupo Etario del Amigo (Destino)", y="Grupo Etario del Usuario (Origen)", color="Probabilidad (%)"),
-        title="Matriz de Transición Etaria entre Amigos (%)"
-    )
-    fig_trans.update_layout(margin=dict(l=20, r=20, t=40, b=20))
-    st.plotly_chart(fig_trans, use_container_width=True)
-
-
-# =============================================================================
-# PESTAÑA 5: COMPARATIVA Y EXPLICABILIDAD (SHAP)
+# PESTAÑA 3: COMPARATIVA Y EXPLICABILIDAD (SHAP)
 # =============================================================================
 with tab_modelos:
-    st.markdown("### 📈 Rigor Metodológico y Explicabilidad Global (SHAP)")
+    st.markdown("### Explicabilidad Global (SHAP)")
     st.markdown(
         "Comparación cuantitativa del impacto de incorporar la estructura relacional de la red frente a modelos "
         "puramente tabulares, junto con la interpretación causal según valores SHAP."
@@ -734,9 +993,8 @@ with tab_modelos:
         st.dataframe(df_exp, use_container_width=True, hide_index=True)
 
         st.success(
-            f"🚀 **Conclusión Clave:** La inclusión de la edad promedio de los amigos (`friends_mean_age`) "
-            f"elevó el F1 Macro en **+{kpis.get('mejora_f1_pct', 22.16)} puntos porcentuales**, ratificando "
-            "que en plataformas sociales los pares son el predictor demográfico más potente."
+            f" **Conclusión:** La inclusión de la edad promedio de los amigos (`friends_mean_age`) "
+            f"elevó el F1 Macro en **+{kpis.get('mejora_f1_pct', 22.16)} puntos porcentuales**"
         )
 
     with col_m2:
